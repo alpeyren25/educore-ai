@@ -3,15 +3,12 @@ import hashlib
 import io
 import math
 import operator
-import os
 import random
 import re
-import smtplib
 import sqlite3
 import time
 import unicodedata
 from collections import Counter
-from email.message import EmailMessage
 from pathlib import Path
 import streamlit as st
 from PIL import Image
@@ -19,10 +16,6 @@ from PIL import Image
 APP_NAME = "EduCore-AI"
 BOT_NAME = "Esila"
 DB_PATH = Path("educore_streamlit.db")
-
-# GMAIL GÖNDERİCİ AYARLARI (BURAYA KENDİ GMAİL BİLGİLERİNİ YAZABİLİRSİN)
-SENDER_GMAIL = "senin_gonderici_adresin@gmail.com"
-SENDER_APP_PASSWORD = "16_haneli_google_uygulama_sifren"
 
 st.set_page_config(page_title=f"{APP_NAME} — {BOT_NAME}", page_icon="🧠", layout="wide")
 
@@ -105,40 +98,6 @@ init_db()
 
 def hash_pw(pw: str) -> str:
     return hashlib.sha256(("educore_salt_" + pw).encode("utf-8")).hexdigest()
-
-
-def send_real_gmail(target_email: str, code: str) -> tuple[bool, str]:
-    sender_email = SENDER_GMAIL
-    sender_app_pw = SENDER_APP_PASSWORD
-
-    # Eğer üstteki değişkenler boşsa Streamlit Secrets'a da bakar
-    try:
-        sender_email = sender_email or st.secrets.get("GMAIL_USER", "")
-        sender_app_pw = sender_app_pw or st.secrets.get("GMAIL_APP_PASSWORD", "")
-    except Exception:
-        pass
-
-    if not sender_email or "@" not in sender_email or not sender_app_pw:
-        return False, "Gönderici Gmail veya uygulama şifresi kodun başında ayarlanmamış!"
-
-    try:
-        msg = EmailMessage()
-        msg["Subject"] = f"{APP_NAME} — Şifre Sıfırlama Doğrulama Kodun"
-        msg["From"] = sender_email
-        msg["To"] = target_email
-        msg.set_content(
-            f"Merhaba,\n\n"
-            f"{APP_NAME} ({BOT_NAME}) hesabın için şifre sıfırlama talebinde bulundun.\n"
-            f"Gmail'ine gelen 6 haneli doğrulama kodun: {code}\n\n"
-            f"Bu kod 5 dakika boyunca geçerlidir."
-        )
-
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-            smtp.login(sender_email, sender_app_pw)
-            smtp.send_message(msg)
-        return True, "Doğrulama kodu başarıyla Gmail adresine gönderildi!"
-    except Exception as e:
-        return False, f"E-posta gönderilemedi: {e}"
 
 
 def firewall_check(raw: str) -> str:
@@ -317,10 +276,10 @@ if st.session_state.user_id is None:
                     st.error("Bu e-posta adresi zaten kayıtlı.")
 
     with tab3:
-        st.subheader("🔒 Gmail'e Kod Göndermeli Şifre Kurtarma")
+        st.subheader("🔒 Şifre Kurtarma ve Yenileme")
 
         if st.session_state.reset_stage == 1:
-            rec_email = st.text_input("Kayıtlı Gmail Adresin", key="rec_email")
+            rec_email = st.text_input("Kayıtlı E-posta Adresin", key="rec_email")
             if st.button("Devam Et", use_container_width=True):
                 em = rec_email.strip().lower()
                 with get_db() as conn:
@@ -334,10 +293,10 @@ if st.session_state.user_id is None:
 
         elif st.session_state.reset_stage == 2:
             target = st.session_state.temp_reset_email
-            st.warning(f"**{target}** adresine Gmail üzerinden 6 haneli doğrulama kodu göndermeme izin veriyor musun?")
+            st.warning(f"**{target}** adresine doğrulama kodu gönderilmesine izin veriyor musun?")
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("✅ İzin Ver ve Gmail'e Gönder", use_container_width=True):
+                if st.button("✅ İzin Ver ve Kodu Üret", use_container_width=True):
                     code = str(random.randint(100000, 999999))
                     expires = time.time() + 300
                     with get_db() as conn:
@@ -345,13 +304,9 @@ if st.session_state.user_id is None:
                             "INSERT OR REPLACE INTO password_resets (email, code, expires_at) VALUES (?, ?, ?)",
                             (target, code, expires),
                         )
-                    ok, msg = send_real_gmail(target, code)
-                    if ok:
-                        st.session_state.reset_feedback = msg
-                        st.session_state.reset_stage = 3
-                        st.rerun()
-                    else:
-                        st.error(msg)
+                    st.session_state.reset_feedback = code
+                    st.session_state.reset_stage = 3
+                    st.rerun()
             with col2:
                 if st.button("❌ İptal Et", use_container_width=True):
                     st.session_state.reset_stage = 1
@@ -359,10 +314,9 @@ if st.session_state.user_id is None:
                     st.rerun()
 
         elif st.session_state.reset_stage == 3:
-            if st.session_state.reset_feedback:
-                st.success(st.session_state.reset_feedback)
-            st.info(f"**{st.session_state.temp_reset_email}** gelen kutusuna gelen 6 haneli kodu gir.")
-            entered_code = st.text_input("6 Haneli Doğrulama Kodu", key="entered_code")
+            code_shown = st.session_state.reset_feedback
+            st.success(f"🔑 Güvenlik İzni Onaylandı! Doğrulama kodun: **{code_shown}**")
+            entered_code = st.text_input("6 Haneli Kodu Gir", key="entered_code")
             new_pass = st.text_input("Yeni Şifre (en az 6 karakter)", type="password", key="new_pass_val")
 
             col_a, col_b = st.columns(2)
@@ -380,7 +334,7 @@ if st.session_state.user_id is None:
                                 conn.execute("DELETE FROM password_resets WHERE email = ?", (em,))
                             st.session_state.reset_stage = 1
                             st.session_state.temp_reset_email = ""
-                            st.success("Şifren başarıyla yenilendi! Giriş Yap sekmesinden giriş yapabilirsin.")
+                            st.success("Şifren başarıyla yenilendi! Giriş Yap sekmesinden girebilirsin.")
                     else:
                         st.error("Kod hatalı veya süresi dolmuş.")
             with col_b:
