@@ -960,10 +960,40 @@ def authentication_page():
             )
 
             password 
- = st.text_input(
+ = st.text_input(            password = st.text_input(
                 "Şifre",
                 type="password"
             )
+
+            submitted = st.form_submit_button(
+                "Giriş Yap",
+                use_container_width=True
+            )
+
+            if submitted:
+
+                user_id = authenticate_user(
+                    email,
+                    password
+                )
+
+                if user_id:
+
+                    st.session_state.user_id = user_id
+                    st.session_state.email = email.strip().lower()
+
+                    chats = get_user_chats(user_id)
+
+                    if chats:
+                        st.session_state.chat_id = chats[0]["id"]
+                    else:
+                        st.session_state.chat_id = create_chat(user_id)
+
+                    st.success("Giriş başarılı!")
+                    st.rerun()
+
+                else:
+                    st.error("E-posta veya şifre hatalı.")
 
             submitted = st.form_submit_button(
                 "Giriş Yap",
