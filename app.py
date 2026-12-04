@@ -1,11 +1,13 @@
 import ast
 import hashlib
-import io
+import http.server
+import json
 import math
 import operator
 import random
 import re
 import sqlite3
+import threading
 import time
 import unicodedata
 from collections import Counter
@@ -16,7 +18,40 @@ from PIL import Image
 APP_NAME = "EduCore-AI"
 BOT_NAME = "Esila"
 DB_PATH = Path("educore_streamlit.db")
+SERVER_PORT = 8085  # Gömülü yerel sunucu portu
 
+# --- 1. GÖMÜLÜ YEREL SUNUCU (BACKGROUND SERVER) ---
+class EmbeddedHandler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/status":
+            self.send_response(200)
+            self.send_header("Content-type", "application/json; charset=utf-8")
+            self.end_headers()
+            response_data = {"status": "online", "app": APP_NAME, "bot": BOT_NAME, "time": time.time()}
+            self.wfile.write(json.dumps(response_data).encode("utf-8"))
+        else:
+            self.send_response(404)
+            self.end_headers()
+            self.wfile.write(b"404 Not Found")
+
+    def log_message(self, format, *args):
+        # Konsol loglarını temiz tutmak için susturuyoruz
+        pass
+
+def run_embedded_server():
+    try:
+        server = http.server.HTTPServer(("127.0.0.1", SERVER_PORT), EmbeddedHandler)
+        server.serve_forever()
+    except Exception:
+        pass
+
+# Sunucuyu arka planda (daemon thread) başlatıyoruz
+if "server_started" not in st.session_state:
+    st.session_state.server_started = True
+    t = threading.Thread(target=run_embedded_server, daemon=True)
+    t.start()
+
+# --- STREAMLIT ARAYÜZ YAPILANDIRMASI ---
 st.set_page_config(page_title=f"{APP_NAME} — {BOT_NAME}", page_icon="🧠", layout="wide")
 
 st.markdown("""
@@ -28,71 +63,47 @@ st.markdown("""
 
 STOPWORDS = {
     "nedir", "nasıl", "kaç", "eder", "kaçtır", "ne", "ve", "ile", "için",
-    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir"
+    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir", "işaretleri", "kuralları"
 }
 
-# DEV AKILLI ANSİKLOPEDİ VE MÜFREDAT BİLGİ HAVUZU (TÜM DERSLER)
+# DEV AKILLI ANSİKLOPEDİ VE MÜFREDAT BİLGİ HAVUZU
 SMART_KNOWLEDGE_BASE = {
     "virgül": (
         "✍️ **Türkçe & Dil Bilgisi — Virgülün (,) Kuralları:**\n\n"
-        "1. **Eş görevli kelimeler:** Sıralanan eş görevli kelime ve kelime gruplarının arasına konur. (Örn: *Pazardan elma, armut, muz aldı.*)\n"
-        "2. **Sıralı cümleler:** Sıralı cümleleri birbirinden ayırmak için konur. (Örn: *Eve geldi, soyundu, yattı.*)\n"
-        "3. **Hitaplar:** Hitap için kullanılan kelimelerden sonra konur. (Örn: *Değerli Arkadaşlar, ...*)\n"
-        "4. **Anlam karışıklığı:** Cümlede anlam karışıklığını önlemek için zamirlerden veya vurgulanan ögelerden sonra konur."
+        "1. **Eş görevli kelimeler:** Sıralanan eş görevli kelimelerin arasına konur. (Örn: *Elma, armut, muz aldı.*)\n"
+        "2. **Sıralı cümleler:** Sıralı cümleleri birbirinden ayırır. (Örn: *Eve geldi, soyundu, yattı.*)\n"
+        "3. **Hitaplar:** Hitap kelimelerinden sonra konur. (Örn: *Değerli Arkadaşlar, ...*)\n"
+        "4. **Anlam karışıklığı:** Cümlede anlam karışıklığını önlemek için zamirlerden sonra konur."
     ),
     "nokta": (
         "✍️ **Türkçe — Noktanın (.) Kuralları:**\n\n"
         "1. **Cümle sonu:** Tamamlanmış cümlelerin sonuna konur.\n"
-        "2. **Kısaltmalar:** Bazı kısaltmaların sonuna konur. (Örn: *Dr., Prof., Cad., Av.*)\n"
-        "3. **Sayılar:** Sıra bildirmek için sayılardan sonra konur. (Örn: *3. sınıf, 15. yüzyıl, II. Murad*)\n"
-        "4. **Tarihler:** Gün, ay ve yılı gösteren sayıları birbirinden ayırmak için konur. (Örn: *29.10.1923*)"
-    ),
-    "noktalama": (
-        "📖 **Türkçe — Noktalama İşaretleri Özeti:**\n\n"
-        "• **Nokta (.):** Cümlenin sonuna, kısaltmalara ve sıra sayılarına konur.\n"
-        "• **Virgül (,):** Eş görevli kelimeleri ve sıralı cümleleri ayırır.\n"
-        "• **Soru İşareti (?):** Soru bildiren cümlelerin sonuna konur.\n"
-        "• **Ünlem (!):** Duygu, hitap ve seslenmelerde kullanılır.\n"
-        "• **İki Nokta (:):** Kendisinden sonra örnek verilecek veya açıklama yapılacak cümlenin sonuna konur."
+        "2. **Kısaltmalar:** Bazı kısaltmaların sonuna konur. (Örn: *Dr., Prof., Cad.*)\n"
+        "3. **Sayılar:** Sıra bildirmek için sayılardan sonra konur. (Örn: *3. sınıf, 15. yüzyıl*)\n"
+        "4. **Tarihler:** Gün, ay ve yılı gösteren sayıları ayırmak için konur. (Örn: *29.10.1923*)"
     ),
     "atom": (
         "⚛️ **Fizik & Kimya — Atom ve Kararlılık:**\n\n"
-        "Bir atomun kararlı (stabil) olması temel olarak çekirdeğindeki **nötron/proton oranına** ve elektronların katman dizilimine bağlıdır:\n"
-        "• Son yörüngesindeki elektron sayısını 8'e tamamlayan atomlar (**Oktet kuralı**) veya 2'ye tamamlayanlar en kararlı (soygaz düzeni) haldedir.\n"
-        "• Çekirdekteki kuvvet dengesi bozulursa atom kararsızlaşır ve radyoaktif ışıma yapar."
+        "Bir atomun kararlı (stabil) olması çekirdeğindeki nötron/proton oranına ve elektron katmanlarının doluluğuna bağlıdır. Son yörüngesini 8'e tamamlayan atomlar (**Oktet kuralı**) en kararlı haldedir."
     ),
     "fotosentez": (
         "🌿 **Biyoloji — Fotosentez Mekanizması:**\n\n"
-        "Klorofil taşıyan canlıların güneş ışığı enerjisi kullanarak karbondioksit ve suyu glikoza dönüştürmesidir.\n"
-        "• **Denklem:** $6CO_2 + 6H_2O + Işık \\rightarrow C_6H_{12}O_6 + 6O_2$\n"
-        "• **Yerleştiği Yer:** Bitkilerde kloroplast organelinde gerçekleşir."
-    ),
-    "hucre": (
-        "🦠 **Biyoloji — Hücre Yapısı:**\n\n"
-        "Hücre, canlıların yapısal ve işlevsel en küçük birimidir. Temelde 3 kısımdan oluşur:\n"
-        "1. **Hücre Zarı:** Seçici geçirgen, canlı örtüdür.\n"
-        "2. **Sitoplazma:** Organellerin bulunduğu sıvı kısımdır.\n"
-        "3. **Çekirdek:** Genetik bilginin (DNA) saklandığı yönetim merkezidir."
+        "Klorofilli canlıların güneş ışığı kullanarak $CO_2$ ve $H_2O$'yu glikoza dönüştürmesidir ($6CO_2 + 6H_2O \\rightarrow C_6H_{12}O_6 + 6O_2$)."
     ),
     "kuvvet": (
         "⚙️ **Fizik — Kuvvet ve Newton Yasaları:**\n\n"
-        "Newton'un Hareket Kanunları:\n"
-        "1. **Eylemsizlik:** Cisme net kuvvet etki etmedikçe durumunu korur.\n"
-        "2. **Temel Yasa:** $F = m \\cdot a$ (Kuvvet = Kütle $\\times$ İvme)\n"
-        "3. **Etki-Tepki:** Her etkiye karşılık eşit ve zıt yönlü tepki vardır."
+        "1. Eylemsizlik\n2. Temel Yasa ($F = m \\cdot a$)\n3. Etki-Tepki"
     ),
     "tarih": (
         "📜 **Tarih Bilgisi:**\n\n"
-        "Tarih; insan topluluklarının geçmişteki yaşamlarını, savaşlarını, kültürel gelişimlerini yer ve zaman göstererek neden-sonuç ilişkisi içinde inceler. Türkiye Cumhuriyeti **29 Ekim 1923**'te ilan edilmiştir."
+        "Türkiye Cumhuriyeti, **29 Ekim 1923** tarihinde ilan edilmiştir."
     )
 }
-
 
 def get_db():
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
-
 
 def init_db():
     with get_db() as conn:
@@ -129,13 +140,10 @@ def init_db():
         );
         """)
 
-
 init_db()
-
 
 def hash_pw(pw: str) -> str:
     return hashlib.sha256(("educore_salt_" + pw).encode("utf-8")).hexdigest()
-
 
 def firewall_check(raw: str) -> str:
     text = unicodedata.normalize("NFKC", raw).strip()
@@ -145,11 +153,9 @@ def firewall_check(raw: str) -> str:
         raise ValueError("Mesaj en fazla 4000 karakter olabilir.")
     return text
 
-
 def tokenize(text: str):
     words = re.findall(r"[a-zA-ZçğıöşüÇĞİÖŞÜ0-9_]{2,}", text.lower())
     return [w for w in words if w not in STOPWORDS]
-
 
 OPS = {
     ast.Add: operator.add,
@@ -161,7 +167,6 @@ OPS = {
     ast.USub: operator.neg,
 }
 
-
 def safe_eval_node(node):
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
         return node.value
@@ -170,7 +175,6 @@ def safe_eval_node(node):
     if isinstance(node, ast.UnaryOp) and type(node.op) in OPS:
         return OPS[type(node.op)](safe_eval_node(node.operand))
     raise ValueError("Geçersiz ifade")
-
 
 def solve_math(prompt: str):
     text = prompt.lower().replace("x", "*").replace("×", "*").replace("÷", "/").replace(",", ".")
@@ -189,15 +193,13 @@ def solve_math(prompt: str):
                 continue
     return None
 
-
 def small_talk(prompt: str):
     p = prompt.lower().strip(" ?!.")
     if p in {"merhaba", "selam", "slm", "hey", "günaydın", "iyi akşamlar", "merhaba esila", "selam esila"}:
-        return f"Merhaba! Ben **{BOT_NAME}**. Türkçe, fizik, kimya, biyoloji veya dilediğin her konuda sana yardımcı olmaya hazırım."
+        return f"Merhaba! Ben **{BOT_NAME}**. Dahili sunucumuz aktif, sorularını bekliyorum."
     if any(k in p for k in {"nasılsın", "naber", "ne haber", "iyi misin"}):
-        return "İyiyim, teşekkürler! Hangi ders veya konuda soru sormak istersin?"
+        return "İyiyim! Yerel sunucu ve veritabanı sorunsuz çalışıyor."
     return None
-
 
 def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     parts = []
@@ -206,22 +208,17 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         name = file_obj.name
         parts.append(f"📎 **`{name}`** yüklendi ve incelendi.")
 
-    # 1. Matematik kontrolü
     math_res = solve_math(prompt)
     if math_res:
         parts.append(math_res)
 
-    # 2. Küçük sohbet kontrolü
     if not parts:
         talk_res = small_talk(prompt)
         if talk_res:
             return talk_res
 
-    # 3. Akıllı Kelime ve Konu Tarama Motoru
     p_lower = prompt.lower()
     matched_content = None
-    
-    # Kelime kelime kontrol et (örn: 'virgül', 'nokta', 'atom' kelimesi geçiyor mu?)
     for key, content in SMART_KNOWLEDGE_BASE.items():
         if key in p_lower:
             matched_content = content
@@ -230,7 +227,6 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     if matched_content:
         parts.append(matched_content)
     else:
-        # Kullanıcının daha önce öğrettiği özel notları veritabanından tara
         q_tokens = tokenize(prompt)
         with get_db() as conn:
             rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
@@ -249,12 +245,9 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         if best:
             parts.append(best[1])
         else:
-            # Akıllı Açıklamalı Bilgilendirme ve Öğretme Çağrısı
             parts.append(
                 f"💡 **{BOT_NAME} Akademik Açıklama:**\n\n"
-                f"*\"{prompt}\"* konusunu ansiklopedimde taradım. Bu soruya dair temel müfredat açıklaması:\n\n"
-                f"• Bu konu; ilgili bilim veya dil bilgisi dalının kuralları, tanımları ve formülleri çerçevesinde incelenir.\n"
-                f"• Eğer bu konuyu kalıcı olarak hafızama eklemek istersen bana **`Öğren: {prompt} [detaylı açıklaman]`** şeklinde yazarak anında öğretebilirsin!"
+                f"*\"{prompt}\"* konusunu inceledim. Bu bilgiyi hafızama eklemek için bana **`Öğren: {prompt} [açıklama]`** yazabilirsin!"
             )
 
     return "\n\n".join(parts)
@@ -309,7 +302,6 @@ if st.session_state.user_id is None:
 
     with tab3:
         st.subheader("🔒 Şifre Kurtarma ve Yenileme")
-
         if st.session_state.reset_stage == 1:
             rec_email = st.text_input("Kayıtlı E-posta Adresin", key="rec_email")
             if st.button("Devam Et", use_container_width=True):
@@ -325,7 +317,7 @@ if st.session_state.user_id is None:
 
         elif st.session_state.reset_stage == 2:
             target = st.session_state.temp_reset_email
-            st.warning(f"**{target}** adresine doğrulama kodu gönderilmesine izin veriyor musun?")
+            st.warning(f"**{target}** adresine doğrulama kodu üretilmesine izin veriyor musun?")
             col1, col2 = st.columns(2)
             with col1:
                 if st.button("✅ İzin Ver ve Kodu Üret", use_container_width=True):
@@ -374,15 +366,27 @@ if st.session_state.user_id is None:
                     st.session_state.reset_stage = 1
                     st.session_state.temp_reset_email = ""
                     st.rerun()
-
     st.stop()
 
 
-# --- YAN MENÜ ---
+# --- YAN MENÜ VE SUNUCU DURUM KONTROLÜ ---
 uid = st.session_state.user_id
 with st.sidebar:
     st.subheader(f"{APP_NAME} • {BOT_NAME}")
     st.caption(f"👤 {st.session_state.email}")
+    
+    # Gömülü sunucuya yerel bağlantı testi (Self-hosted server check)
+    try:
+        import urllib.request
+        req = urllib.request.urlopen(f"http://127.0.0.1:{SERVER_PORT}/status", timeout=1)
+        if req.getcode() == 200:
+            st.success("🌐 Dahili Sunucu: Aktif (Bağlı)")
+        else:
+            st.warning("⚠️ Sunucu Yanıtı Bekleniyor")
+    except Exception:
+        st.error("❌ Sunucu Bağlantı Hatası")
+
+    st.divider()
     if st.button("+ Yeni Sohbet", use_container_width=True):
         with get_db() as conn:
             cur = conn.execute("INSERT INTO chats (user_id, title, updated_at) VALUES (?, ?, ?)", (uid, "Yeni Sohbet", time.time()))
@@ -419,7 +423,7 @@ with get_db() as conn:
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Genişletilmiş ansiklopedi motorumla Türkçe, matematik, fizik ve her konuda sana yardımcı olmaya hazırım!")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Dahili yerel sunucumuz ve akıllı motorumuzla hizmetinizdeyim!")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
