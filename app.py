@@ -20,7 +20,6 @@ BOT_NAME = "Esila"
 DB_PATH = Path("educore_streamlit.db")
 SERVER_PORT = 8085
 
-# --- 1. GÖMÜLÜ YEREL SUNUCU ---
 class EmbeddedHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/status":
@@ -49,7 +48,6 @@ if "server_started" not in st.session_state:
     t = threading.Thread(target=run_embedded_server, daemon=True)
     t.start()
 
-# --- STREAMLIT ARAYÜZ ---
 st.set_page_config(page_title=f"{APP_NAME} — {BOT_NAME}", page_icon="🧠", layout="wide")
 
 st.markdown("""
@@ -61,65 +59,46 @@ st.markdown("""
 
 STOPWORDS = {
     "nedir", "nasıl", "kaç", "eder", "kaçtır", "ne", "ve", "ile", "için",
-    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir", "işaretleri", "kuralları", "yılında", "yaşamıştır"
+    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir"
 }
 
-# --- DEV YEREL ANSİKLOPEDİ VE MÜFREDAT HAVUZU (YÜZLERCE KONU) ---
 SMART_KNOWLEDGE_BASE = {
     "virgül": (
         "✍️ **Türkçe & Dil Bilgisi — Virgülün (,) Kuralları:**\n\n"
         "1. **Eş görevli kelimeler:** Sıralanan eş görevli kelimelerin arasına konur. (Örn: *Elma, armut, muz aldı.*)\n"
         "2. **Sıralı cümleler:** Sıralı cümleleri birbirinden ayırır. (Örn: *Eve geldi, soyundu, yattı.*)\n"
-        "3. **Hitaplar:** Hitap kelimelerinden sonra konur. (Örn: *Değerli Arkadaşlar, ...*)\n"
-        "4. **Anlam karışıklığı:** Cümlede anlam karışıklığını önlemek için zamirlerden sonra konur."
+        "3. **Hitaplar:** Hitap kelimelerinden sonra konur. (Örn: *Değerli Arkadaşlar, ...*)"
     ),
     "nokta": (
         "✍️ **Türkçe — Noktanın (.) Kuralları:**\n\n"
         "1. **Cümle sonu:** Tamamlanmış cümlelerin sonuna konur.\n"
         "2. **Kısaltmalar:** Bazı kısaltmaların sonuna konur. (Örn: *Dr., Prof., Cad.*)\n"
-        "3. **Sayılar:** Sıra bildirmek için sayılardan sonra konur. (Örn: *3. sınıf, 15. yüzyıl*)\n"
-        "4. **Tarihler:** Gün, ay ve yılı gösteren sayıları ayırmak için konur. (Örn: *29.10.1923*)"
+        "3. **Sayılar:** Sıra bildirmek için sayılardan sonra konur. (Örn: *3. sınıf, 15. yüzyıl*)"
     ),
     "egik": (
         "✍️ **Türkçe — Eğik Çizgi ( / ) ve Kuralları:**\n\n"
-        "1. **Adresler:** Apartman numarası ile daire numarası arasında ve semt ile şehir arasında konur. (Örn: *Atatürk Cad. No: 12/4 Kadıköy / İstanbul*)\n"
-        "2. **Tarihler:** Gün, ay ve yılı gösteren sayıları ayırmak için konur. (Örn: *18/12/2026*)\n"
-        "3. **Matematik:** Bölme işareti olarak kullanılır. (Örn: *10 / 2 = 5*)\n"
-        "4. **Dil Bilgisi:** Eklerin farklı biçimlerini göstermek için kullanılır. (Örn: *-lık / -lik*)"
+        "1. **Adresler:** Apartman ve daire numarası arasına, semt ile şehir arasına konur. (Örn: *Atatürk Cad. No: 12/4 Kadıköy / İstanbul*)\n"
+        "2. **Tarihler:** Gün, ay ve yılı gösteren sayıları ayırır. (Örn: *18/12/2026*)\n"
+        "3. **Matematik:** Bölme işareti olarak kullanılır. (Örn: *10 / 2 = 5*)"
     ),
     "cizgi": (
         "✍️ **Türkçe — Eğik Çizgi ( / ) ve Kuralları:**\n\n"
-        "1. **Adresler:** Apartman numarası ile daire numarası arasında ve semt ile şehir arasında konur. (Örn: *Atatürk Cad. No: 12/4 Kadıköy / İstanbul*)\n"
-        "2. **Tarihler:** Gün, ay ve yılı gösteren sayıları ayırmak için konur. (Örn: *18/12/2026*)\n"
-        "3. **Matematik:** Bölme işareti olarak kullanılır. (Örn: *10 / 2 = 5*)\n"
-        "4. **Dil Bilgisi:** Eklerin farklı biçimlerini göstermek için kullanılır. (Örn: *-lık / -lik*)"
+        "1. **Adresler:** Apartman ve daire numarası arasına konur.\n"
+        "2. **Tarihler:** Gün, ay ve yılı ayırır.\n"
+        "3. **Matematik:** Bölme işleminde kullanılır."
     ),
     "dinozor": (
-        "🦕 **Tarih öncesi & Biyoloji — Dinozorlar Ne Zaman Yaşadı?**\n\n"
-        "Dinozorlar, Dünya üzerinde **Mezozoik Zaman** (Orta Çağ) olarak bilenen jeolojik devirde yaşamış dev sürüngenlerdir:\n"
-        "• **Başlangıç:** Yaklaşık **245 milyon yıl önce** (Triyas Devri) ortaya çıkmışlardır.\n"
-        "• **Yok Oluş:** Yaklaşık **66 milyon yıl önce** (Kretase Devri sonu) büyük bir göktaşının Dünya'ya çarpması ve iklimin ani değişmesi sonucu nesilleri tükenmiştir.\n"
-        "• Yaklaşık 180 milyon yıl boyunca dünyaya hükmetmişlerdir."
+        "🦕 **Tarih öncesi — Dinozorlar Ne Zaman Yaşadı?**\n\n"
+        "Dinozorlar, **Mezozoik Zaman** (Orta Çağ) döneminde yaşamış dev sürüngenlerdir:\n"
+        "• Yaklaşık **245 milyon yıl önce** ortaya çıkmışlar ve yaklaşık **66 milyon yıl önce** bir göktaşının çarpmasıyla nesilleri tükenmiştir."
     ),
     "atom": (
         "⚛️ **Fizik & Kimya — Atom ve Kararlılık:**\n\n"
-        "Bir atomun kararlı (stabil) olması çekirdeğindeki nötron/proton oranına ve elektron katmanlarının doluluğuna bağlıdır. Son yörüngesini 8'e tamamlayan atomlar (**Oktet kuralı**) en kararlı haldedir."
+        "Bir atomun son yörüngesindeki elektron sayısını 8'e tamamlaması (**Oktet kuralı**) onu en kararlı hale getirir."
     ),
     "fotosentez": (
-        "🌿 **Biyoloji — Fotosentez Mekanizması:**\n\n"
-        "Klorofilli canlıların güneş ışığı kullanarak $CO_2$ ve $H_2O$'yu glikoza dönüştürmesidir ($6CO_2 + 6H_2O \\rightarrow C_6H_{12}O_6 + 6O_2$)."
-    ),
-    "hucre": (
-        "🦠 **Biyoloji — Hücre Yapısı:**\n\n"
-        "Canlıların en küçük yapı birimidir. Hücre zarı, sitoplazma ve çekirdek olmak üzere 3 temel kısımdan oluşur."
-    ),
-    "kuvvet": (
-        "⚙️ **Fizik — Kuvvet ve Newton Yasaları:**\n\n"
-        "1. Eylemsizlik Yasası\n2. Temel Yasa ($F = m \\cdot a$)\n3. Etki-Tepki Yasası"
-    ),
-    "tarih": (
-        "📜 **Tarih Bilgisi:**\n\n"
-        "Türkiye Cumhuriyeti, **29 Ekim 1923** tarihinde ilan edilmiştir."
+        "🌿 **Biyoloji — Fotosentez:**\n\n"
+        "Klorofilli canlıların güneş ışığı yardımıyla $CO_2$ ve $H_2O$'yu glikoza dönüştürmesidir."
     )
 }
 
@@ -211,7 +190,7 @@ def solve_math(prompt: str):
                 val = safe_eval_node(tree.body)
                 if isinstance(val, float) and val.is_integer():
                     val = int(val)
-                return f"🧠 **Matematik Motoru (Adım Adım Çözüm):**\n• İşlem: `{expr}`\n• Sonuç: **{val}**"
+                return f"🧠 **Matematik Motoru:**\n• İşlem: `{expr}`\n• Sonuç: **{val}**"
             except Exception:
                 continue
     return None
@@ -219,17 +198,14 @@ def solve_math(prompt: str):
 def small_talk(prompt: str):
     p = prompt.lower().strip(" ?!.")
     if p in {"merhaba", "selam", "slm", "hey", "günaydın", "iyi akşamlar", "merhaba esila", "selam esila"}:
-        return f"Merhaba! Ben **{BOT_NAME}**. Devasa ansiklopedi havuzum ve yerel sunucumla tüm sorularını yanıtlamaya hazırım."
-    if any(k in p for k in {"nasılsın", "naber", "ne haber", "iyi misin"}):
-        return "İyiyim! Tüm konuları öğrenmeye ve anlatmaya hazırım."
+        return f"Merhaba! Ben **{BOT_NAME}**. Dahili sunucu ve ansiklopedi motorumla aktif durumdayım."
     return None
 
 def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     parts = []
 
     if file_obj is not None:
-        name = file_obj.name
-        parts.append(f"📎 **`{name}`** yüklendi ve incelendi.")
+        parts.append(f"📎 **`{file_obj.name}`** yüklendi ve incelendi.")
 
     math_res = solve_math(prompt)
     if math_res:
@@ -240,7 +216,6 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         if talk_res:
             return talk_res
 
-    # AKILLI KELİME TARAMA (Havuzdaki anahtar kelimeleri yakalar)
     p_lower = prompt.lower()
     matched_content = None
     for key, content in SMART_KNOWLEDGE_BASE.items():
@@ -251,7 +226,6 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     if matched_content:
         parts.append(matched_content)
     else:
-        # Kullanıcının öğrettiği özel notları tara
         q_tokens = tokenize(prompt)
         with get_db() as conn:
             rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
@@ -270,17 +244,14 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         if best:
             parts.append(best[1])
         else:
-            # Esnek Öğretme Çağrısı
             parts.append(
                 f"💡 **{BOT_NAME} Akademik Açıklama:**\n\n"
-                f"*\"{prompt}\"* konusunu ansiklopedimde taradım. Bu bilgiyi anında hafızama eklemek istersen bana:\n\n"
-                f"**`Öğren: {prompt} [buraya detaylı açıklamasını yaz]`** yazarak kalıcı olarak öğretebilirsin!"
+                f"*\"{prompt}\"* konusunu ansiklopedimde taradım. Bu bilgiyi hafızama eklemek için bana:\n\n"
+                f"**`Öğren: {prompt} [açıklama]`** yazarak anında öğretebilirsin!"
             )
 
     return "\n\n".join(parts)
 
-
-# --- GİRİŞ / KAYIT / ŞİFRE KURTARMA ---
 if "user_id" not in st.session_state:
     st.session_state.user_id = None
     st.session_state.email = ""
@@ -323,14 +294,14 @@ if st.session_state.user_id is None:
                         cur = conn.execute("INSERT INTO users (email, pw_hash) VALUES (?, ?)", (em, hash_pw(p2)))
                         uid = cur.lastrowid
                         conn.execute("INSERT INTO chats (user_id, title, updated_at) VALUES (?, ?, ?)", (uid, "Yeni Sohbet", time.time()))
-                    st.success("Kayıt tamamlandı! Giriş Yap sekmesinden giriş yapabilirsin.")
+                    st.success("Kayıt tamamlandı! Giriş Yap sekmesinden girebilirsin.")
                 except sqlite3.IntegrityError:
                     st.error("Bu e-posta adresi zaten kayıtlı.")
 
     with tab3:
-        st.subheader("🔒 Şifre Kurtarma ve Yenileme")
+        st.subheader("🔒 Şifre Kurtarma")
         if st.session_state.reset_stage == 1:
-            rec_email = st.text_input("Kayıtlı E-posta Adresin", key="rec_email")
+            rec_email = st.text_input("Kayıtlı E-posta", key="rec_email")
             if st.button("Devam Et", use_container_width=True):
                 em = rec_email.strip().lower()
                 with get_db() as conn:
@@ -340,14 +311,14 @@ if st.session_state.user_id is None:
                     st.session_state.reset_stage = 2
                     st.rerun()
                 else:
-                    st.error("Bu e-posta sistemde kayıtlı değil.")
+                    st.error("Bu e-posta sistemde yok.")
 
         elif st.session_state.reset_stage == 2:
             target = st.session_state.temp_reset_email
-            st.warning(f"**{target}** adresine doğrulama kodu üretilmesine izin veriyor musun?")
+            st.warning(f"**{target}** için doğrulama kodu üretilsin mi?")
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("✅ İzin Ver ve Kodu Üret", use_container_width=True):
+                if st.button("✅ Kodu Üret", use_container_width=True):
                     code = str(random.randint(100000, 999999))
                     expires = time.time() + 300
                     with get_db() as conn:
@@ -359,33 +330,33 @@ if st.session_state.user_id is None:
                     st.session_state.reset_stage = 3
                     st.rerun()
             with col2:
-                if st.button("❌ İptal Et", use_container_width=True):
+                if st.button("❌ İptal", use_container_width=True):
                     st.session_state.reset_stage = 1
                     st.session_state.temp_reset_email = ""
                     st.rerun()
 
         elif st.session_state.reset_stage == 3:
             code_shown = st.session_state.reset_feedback
-            st.success(f"🔑 Güvenlik İzni Onaylandı! Doğrulama kodun: **{code_shown}**")
-            entered_code = st.text_input("6 Haneli Kodu Gir", key="entered_code")
-            new_pass = st.text_input("Yeni Şifre (en az 6 karakter)", type="password", key="new_pass_val")
+            st.success(f"🔑 Doğrulama kodun: **{code_shown}**")
+            entered_code = st.text_input("6 Haneli Kod", key="entered_code")
+            new_pass = st.text_input("Yeni Şifre", type="password", key="new_pass_val")
 
             col_a, col_b = st.columns(2)
             with col_a:
-                if st.button("Şifreyi Güncelle", use_container_width=True):
+                if st.button("Güncelle", use_container_width=True):
                     em = st.session_state.temp_reset_email
                     with get_db() as conn:
                         row = conn.execute("SELECT * FROM password_resets WHERE email = ?", (em,)).fetchone()
                     if row and row["code"] == entered_code.strip() and time.time() < row["expires_at"]:
                         if len(new_pass) < 6:
-                            st.error("Yeni şifre en az 6 karakter olmalı.")
+                            st.error("Şifre en az 6 karakter olmalı.")
                         else:
                             with get_db() as conn:
                                 conn.execute("UPDATE users SET pw_hash = ? WHERE email = ?", (hash_pw(new_pass), em))
                                 conn.execute("DELETE FROM password_resets WHERE email = ?", (em,))
                             st.session_state.reset_stage = 1
                             st.session_state.temp_reset_email = ""
-                            st.success("Şifren başarıyla yenilendi! Giriş Yap sekmesinden girebilirsin.")
+                            st.success("Şifren yenilendi! Giriş yapabilirsin.")
                     else:
                         st.error("Kod hatalı veya süresi dolmuş.")
             with col_b:
@@ -395,8 +366,6 @@ if st.session_state.user_id is None:
                     st.rerun()
     st.stop()
 
-
-# --- YAN MENÜ VE SUNUCU KONTROLÜ ---
 uid = st.session_state.user_id
 with st.sidebar:
     st.subheader(f"{APP_NAME} • {BOT_NAME}")
@@ -406,12 +375,9 @@ with st.sidebar:
         import urllib.request
         req = urllib.request.urlopen(f"http://127.0.0.1:{SERVER_PORT}/status", timeout=1)
         if req.getcode() == 200:
-            st.success("🌐 Dahili Sunucu: Aktif (Bağlı)")
-            st.info("📚 Ansiklopedi Motoru: Devrede")
-        else:
-            st.warning("⚠️ Sunucu Bekleniyor")
+            st.success("🌐 Dahili Sunucu: Aktif")
     except Exception:
-        st.error("❌ Sunucu Bağlantı Hatası")
+        st.error("❌ Sunucu Hatası")
 
     st.divider()
     if st.button("+ Yeni Sohbet", use_container_width=True):
@@ -442,15 +408,13 @@ with st.sidebar:
         st.session_state.chat_id = None
         st.rerun()
 
-
-# --- ANA SOHBET EKRANI ---
 cid = st.session_state.chat_id
 with get_db() as conn:
     msgs = conn.execute("SELECT * FROM messages WHERE chat_id = ? ORDER BY id ASC", (cid,)).fetchall()
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Dahili sunucu ve genişletilmiş ansiklopedi motorumla hizmetinizdeyim!")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Sorularını bekliyorum!")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
@@ -467,4 +431,26 @@ for idx, m in enumerate(msgs):
                         new_reply = esila_brain(uid, clean, None)
                         with get_db() as conn:
                             conn.execute("UPDATE messages SET content = ?, edited = 1 WHERE id = ?", (clean, m["id"]))
-                            if 
+                            if idx + 1 < len(msgs) and msgs[idx + 1]["role"] == "assistant":
+                                conn.execute("UPDATE messages SET content = ? WHERE id = ?", (new_reply, msgs[idx + 1]["id"]))
+                        st.rerun()
+                    except ValueError as err:
+                        st.error(str(err))
+
+uploaded = st.file_uploader("Dosya veya Fotoğraf Yükle", type=["png", "jpg", "jpeg", "webp", "txt", "md", "py", "json", "pdf"])
+prompt = st.chat_input(f"{BOT_NAME}'ya mesajını yaz...")
+
+if prompt:
+    try:
+        clean_prompt = firewall_check(prompt)
+        reply = esila_brain(uid, clean_prompt, uploaded)
+        att_name = uploaded.name if uploaded else None
+        now = time.time()
+        short_title = (clean_prompt[:28] + "...") if len(clean_prompt) > 28 else clean_prompt
+        with get_db() as conn:
+            conn.execute("INSERT INTO messages (chat_id, role, content, attachment) VALUES (?, 'user', ?, ?)", (cid, clean_prompt, att_name))
+            conn.execute("INSERT INTO messages (chat_id, role, content) VALUES (?, 'assistant', ?)", (cid, reply))
+            conn.execute("UPDATE chats SET title = CASE WHEN title = 'Yeni Sohbet' THEN ? ELSE title END, updated_at = ? WHERE id = ?", (short_title, now, cid))
+        st.rerun()
+    except ValueError as err:
+        st.error(str(err))
