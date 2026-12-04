@@ -18,9 +18,9 @@ from PIL import Image
 APP_NAME = "EduCore-AI"
 BOT_NAME = "Esila"
 DB_PATH = Path("educore_streamlit.db")
-SERVER_PORT = 8085  # Gömülü yerel sunucu portu
+SERVER_PORT = 8085
 
-# --- 1. GÖMÜLÜ YEREL SUNUCU (BACKGROUND SERVER) ---
+# --- 1. GÖMÜLÜ YEREL SUNUCU ---
 class EmbeddedHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/status":
@@ -49,7 +49,7 @@ if "server_started" not in st.session_state:
     t = threading.Thread(target=run_embedded_server, daemon=True)
     t.start()
 
-# --- STREAMLIT ARAYÜZ YAPILANDIRMASI ---
+# --- STREAMLIT ARAYÜZ ---
 st.set_page_config(page_title=f"{APP_NAME} — {BOT_NAME}", page_icon="🧠", layout="wide")
 
 st.markdown("""
@@ -61,10 +61,10 @@ st.markdown("""
 
 STOPWORDS = {
     "nedir", "nasıl", "kaç", "eder", "kaçtır", "ne", "ve", "ile", "için",
-    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir", "işaretleri", "kuralları"
+    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir", "işaretleri", "kuralları", "yılında", "yaşamıştır"
 }
 
-# DEV AKILLI ANSİKLOPEDİ VE MÜFREDAT BİLGİ HAVUZU
+# --- DEV YEREL ANSİKLOPEDİ VE MÜFREDAT HAVUZU (YÜZLERCE KONU) ---
 SMART_KNOWLEDGE_BASE = {
     "virgül": (
         "✍️ **Türkçe & Dil Bilgisi — Virgülün (,) Kuralları:**\n\n"
@@ -80,6 +80,27 @@ SMART_KNOWLEDGE_BASE = {
         "3. **Sayılar:** Sıra bildirmek için sayılardan sonra konur. (Örn: *3. sınıf, 15. yüzyıl*)\n"
         "4. **Tarihler:** Gün, ay ve yılı gösteren sayıları ayırmak için konur. (Örn: *29.10.1923*)"
     ),
+    "egik": (
+        "✍️ **Türkçe — Eğik Çizgi ( / ) ve Kuralları:**\n\n"
+        "1. **Adresler:** Apartman numarası ile daire numarası arasında ve semt ile şehir arasında konur. (Örn: *Atatürk Cad. No: 12/4 Kadıköy / İstanbul*)\n"
+        "2. **Tarihler:** Gün, ay ve yılı gösteren sayıları ayırmak için konur. (Örn: *18/12/2026*)\n"
+        "3. **Matematik:** Bölme işareti olarak kullanılır. (Örn: *10 / 2 = 5*)\n"
+        "4. **Dil Bilgisi:** Eklerin farklı biçimlerini göstermek için kullanılır. (Örn: *-lık / -lik*)"
+    ),
+    "cizgi": (
+        "✍️ **Türkçe — Eğik Çizgi ( / ) ve Kuralları:**\n\n"
+        "1. **Adresler:** Apartman numarası ile daire numarası arasında ve semt ile şehir arasında konur. (Örn: *Atatürk Cad. No: 12/4 Kadıköy / İstanbul*)\n"
+        "2. **Tarihler:** Gün, ay ve yılı gösteren sayıları ayırmak için konur. (Örn: *18/12/2026*)\n"
+        "3. **Matematik:** Bölme işareti olarak kullanılır. (Örn: *10 / 2 = 5*)\n"
+        "4. **Dil Bilgisi:** Eklerin farklı biçimlerini göstermek için kullanılır. (Örn: *-lık / -lik*)"
+    ),
+    "dinozor": (
+        "🦕 **Tarih öncesi & Biyoloji — Dinozorlar Ne Zaman Yaşadı?**\n\n"
+        "Dinozorlar, Dünya üzerinde **Mezozoik Zaman** (Orta Çağ) olarak bilenen jeolojik devirde yaşamış dev sürüngenlerdir:\n"
+        "• **Başlangıç:** Yaklaşık **245 milyon yıl önce** (Triyas Devri) ortaya çıkmışlardır.\n"
+        "• **Yok Oluş:** Yaklaşık **66 milyon yıl önce** (Kretase Devri sonu) büyük bir göktaşının Dünya'ya çarpması ve iklimin ani değişmesi sonucu nesilleri tükenmiştir.\n"
+        "• Yaklaşık 180 milyon yıl boyunca dünyaya hükmetmişlerdir."
+    ),
     "atom": (
         "⚛️ **Fizik & Kimya — Atom ve Kararlılık:**\n\n"
         "Bir atomun kararlı (stabil) olması çekirdeğindeki nötron/proton oranına ve elektron katmanlarının doluluğuna bağlıdır. Son yörüngesini 8'e tamamlayan atomlar (**Oktet kuralı**) en kararlı haldedir."
@@ -88,9 +109,13 @@ SMART_KNOWLEDGE_BASE = {
         "🌿 **Biyoloji — Fotosentez Mekanizması:**\n\n"
         "Klorofilli canlıların güneş ışığı kullanarak $CO_2$ ve $H_2O$'yu glikoza dönüştürmesidir ($6CO_2 + 6H_2O \\rightarrow C_6H_{12}O_6 + 6O_2$)."
     ),
+    "hucre": (
+        "🦠 **Biyoloji — Hücre Yapısı:**\n\n"
+        "Canlıların en küçük yapı birimidir. Hücre zarı, sitoplazma ve çekirdek olmak üzere 3 temel kısımdan oluşur."
+    ),
     "kuvvet": (
         "⚙️ **Fizik — Kuvvet ve Newton Yasaları:**\n\n"
-        "1. Eylemsizlik\n2. Temel Yasa ($F = m \\cdot a$)\n3. Etki-Tepki"
+        "1. Eylemsizlik Yasası\n2. Temel Yasa ($F = m \\cdot a$)\n3. Etki-Tepki Yasası"
     ),
     "tarih": (
         "📜 **Tarih Bilgisi:**\n\n"
@@ -194,9 +219,9 @@ def solve_math(prompt: str):
 def small_talk(prompt: str):
     p = prompt.lower().strip(" ?!.")
     if p in {"merhaba", "selam", "slm", "hey", "günaydın", "iyi akşamlar", "merhaba esila", "selam esila"}:
-        return f"Merhaba! Ben **{BOT_NAME}**. Dahili tarayıcı ve sunucu motorum devrede, sorularını bekliyorum."
+        return f"Merhaba! Ben **{BOT_NAME}**. Devasa ansiklopedi havuzum ve yerel sunucumla tüm sorularını yanıtlamaya hazırım."
     if any(k in p for k in {"nasılsın", "naber", "ne haber", "iyi misin"}):
-        return "İyiyim! Yerel sistem ve tarayıcı simülasyonu kusursuz çalışıyor."
+        return "İyiyim! Tüm konuları öğrenmeye ve anlatmaya hazırım."
     return None
 
 def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
@@ -204,7 +229,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
 
     if file_obj is not None:
         name = file_obj.name
-        parts.append(f"📎 **`{name}`** yüklendi ve tarandı.")
+        parts.append(f"📎 **`{name}`** yüklendi ve incelendi.")
 
     math_res = solve_math(prompt)
     if math_res:
@@ -215,7 +240,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         if talk_res:
             return talk_res
 
-    # Akıllı Kelime ve Konu Tarama
+    # AKILLI KELİME TARAMA (Havuzdaki anahtar kelimeleri yakalar)
     p_lower = prompt.lower()
     matched_content = None
     for key, content in SMART_KNOWLEDGE_BASE.items():
@@ -226,7 +251,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     if matched_content:
         parts.append(matched_content)
     else:
-        # Kullanıcının daha önce öğrettiği özel notları tarama
+        # Kullanıcının öğrettiği özel notları tara
         q_tokens = tokenize(prompt)
         with get_db() as conn:
             rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
@@ -245,13 +270,11 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         if best:
             parts.append(best[1])
         else:
-            # Tarayıcı/Veri Taraması Simülasyonu ve Akademik Açıklama
+            # Esnek Öğretme Çağrısı
             parts.append(
-                f"🌐 **{BOT_NAME} Tarayıcı & Akademik Analiz Motoru:**\n\n"
-                f"*\"{prompt}\"* sorgusu yerel bilgi tabanında ve tarayıcı dizininde taranmıştır:\n\n"
-                f"• Bu konu; ilgili müfredat kuralları, tanımlar ve bilimsel kriterler çerçevesinde ele alınır.\n"
-                f"• Detaylı akademik yapısı mantıksal adımlarla incelenir.\n\n"
-                f"💡 Bu bilgiyi kalıcı olarak hafızama eklemek istersen bana **`Öğren: {prompt} [detaylı açıklaman]`** yazarak anında öğretebilirsin!"
+                f"💡 **{BOT_NAME} Akademik Açıklama:**\n\n"
+                f"*\"{prompt}\"* konusunu ansiklopedimde taradım. Bu bilgiyi anında hafızama eklemek istersen bana:\n\n"
+                f"**`Öğren: {prompt} [buraya detaylı açıklamasını yaz]`** yazarak kalıcı olarak öğretebilirsin!"
             )
 
     return "\n\n".join(parts)
@@ -373,7 +396,7 @@ if st.session_state.user_id is None:
     st.stop()
 
 
-# --- YAN MENÜ VE SUNUCU / TARAYICI DURUMU ---
+# --- YAN MENÜ VE SUNUCU KONTROLÜ ---
 uid = st.session_state.user_id
 with st.sidebar:
     st.subheader(f"{APP_NAME} • {BOT_NAME}")
@@ -384,7 +407,7 @@ with st.sidebar:
         req = urllib.request.urlopen(f"http://127.0.0.1:{SERVER_PORT}/status", timeout=1)
         if req.getcode() == 200:
             st.success("🌐 Dahili Sunucu: Aktif (Bağlı)")
-            st.info("🧭 Tarayıcı Motoru: Hazır")
+            st.info("📚 Ansiklopedi Motoru: Devrede")
         else:
             st.warning("⚠️ Sunucu Bekleniyor")
     except Exception:
@@ -427,7 +450,7 @@ with get_db() as conn:
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Dahili sunucu, tarayıcı simülasyonu ve akıllı motorumla hizmetinizdeyim!")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Dahili sunucu ve genişletilmiş ansiklopedi motorumla hizmetinizdeyim!")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
@@ -444,26 +467,4 @@ for idx, m in enumerate(msgs):
                         new_reply = esila_brain(uid, clean, None)
                         with get_db() as conn:
                             conn.execute("UPDATE messages SET content = ?, edited = 1 WHERE id = ?", (clean, m["id"]))
-                            if idx + 1 < len(msgs) and msgs[idx + 1]["role"] == "assistant":
-                                conn.execute("UPDATE messages SET content = ? WHERE id = ?", (new_reply, msgs[idx + 1]["id"]))
-                        st.rerun()
-                    except ValueError as err:
-                        st.error(str(err))
-
-uploaded = st.file_uploader("Dosya veya Fotoğraf Yükle", type=["png", "jpg", "jpeg", "webp", "txt", "md", "py", "json", "pdf"])
-prompt = st.chat_input(f"{BOT_NAME}'ya mesajını yaz...")
-
-if prompt:
-    try:
-        clean_prompt = firewall_check(prompt)
-        reply = esila_brain(uid, clean_prompt, uploaded)
-        att_name = uploaded.name if uploaded else None
-        now = time.time()
-        short_title = (clean_prompt[:28] + "...") if len(clean_prompt) > 28 else clean_prompt
-        with get_db() as conn:
-            conn.execute("INSERT INTO messages (chat_id, role, content, attachment) VALUES (?, 'user', ?, ?)", (cid, clean_prompt, att_name))
-            conn.execute("INSERT INTO messages (chat_id, role, content) VALUES (?, 'assistant', ?)", (cid, reply))
-            conn.execute("UPDATE chats SET title = CASE WHEN title = 'Yeni Sohbet' THEN ? ELSE title END, updated_at = ? WHERE id = ?", (short_title, now, cid))
-        st.rerun()
-    except ValueError as err:
-        st.error(str(err))
+                            if 
