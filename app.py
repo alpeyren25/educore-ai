@@ -59,46 +59,44 @@ st.markdown("""
 
 STOPWORDS = {
     "nedir", "nasıl", "kaç", "eder", "kaçtır", "ne", "ve", "ile", "için",
-    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir"
+    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir", "nedir", "olarak"
 }
 
+# --- GELİŞMİŞ AKILLI ANSİKLOPEDİ VE FİZİK/BİLİM HAVUZU ---
 SMART_KNOWLEDGE_BASE = {
-    "virgül": (
-        "✍️ **Türkçe & Dil Bilgisi — Virgülün (,) Kuralları:**\n\n"
-        "1. **Eş görevli kelimeler:** Sıralanan eş görevli kelimelerin arasına konur. (Örn: *Elma, armut, muz aldı.*)\n"
-        "2. **Sıralı cümleler:** Sıralı cümleleri birbirinden ayırır. (Örn: *Eve geldi, soyundu, yattı.*)\n"
-        "3. **Hitaplar:** Hitap kelimelerinden sonra konur. (Örn: *Değerli Arkadaşlar, ...*)"
+    "kutle": (
+        "⚖️ **Fizik — Kütle ve Kütle Çekim Kanunu:**\n\n"
+        "1. **Kütle Nedir?** Bir maddenin miktarının ölçüsüdür, değişmeyen madde miktarıdır (Birim: kg, birimi her yerde aynıdır).\n"
+        "2. **Kütle Çekim Kuvveti:** Evrendeki her kütle birbirine bir çekim kuvveti uygular. Newton'un Evrensel Çekim Yasasına göre bu kuvvet kütlelerin çarpımıyla doğru, aralarındaki uzaklığın karesiyle ters orantılıdır:\n"
+        "$F = G \\cdot \\frac{m_1 \\cdot m_2}{d^2}$"
+    ),
+    "cekim": (
+        "🌍 **Fizik — Kütle Çekimi ve Yerçekimi:**\n\n"
+        "Kütle çekimi, kütlesi olan tüm cisimlerin birbirini çekmesi olayıdır. Dünya'nın uyguladığı çekim kuvvetine **yerçekimi** denir ve cisimlerin yere düşmesini sağlar."
+    ),
+    "virgul": (
+        "✍️ **Türkçe — Virgülün (,) Kuralları:**\n\n"
+        "1. Eş görevli kelimeleri ayırır.\n2. Sıralı cümleleri birbirinden ayırır.\n3. Hitaplardan sonra konur."
     ),
     "nokta": (
         "✍️ **Türkçe — Noktanın (.) Kuralları:**\n\n"
-        "1. **Cümle sonu:** Tamamlanmış cümlelerin sonuna konur.\n"
-        "2. **Kısaltmalar:** Bazı kısaltmaların sonuna konur. (Örn: *Dr., Prof., Cad.*)\n"
-        "3. **Sayılar:** Sıra bildirmek için sayılardan sonra konur. (Örn: *3. sınıf, 15. yüzyıl*)"
+        "1. Cümlenin sonuna konur.\n2. Kısaltmalarda kullanılır.\n3. Tarihlerin arasına konur (29.10.1923)."
     ),
     "egik": (
-        "✍️ **Türkçe — Eğik Çizgi ( / ) ve Kuralları:**\n\n"
-        "1. **Adresler:** Apartman ve daire numarası arasına, semt ile şehir arasına konur. (Örn: *Atatürk Cad. No: 12/4 Kadıköy / İstanbul*)\n"
-        "2. **Tarihler:** Gün, ay ve yılı gösteren sayıları ayırır. (Örn: *18/12/2026*)\n"
-        "3. **Matematik:** Bölme işareti olarak kullanılır. (Örn: *10 / 2 = 5*)"
-    ),
-    "cizgi": (
-        "✍️ **Türkçe — Eğik Çizgi ( / ) ve Kuralları:**\n\n"
-        "1. **Adresler:** Apartman ve daire numarası arasına konur.\n"
-        "2. **Tarihler:** Gün, ay ve yılı ayırır.\n"
-        "3. **Matematik:** Bölme işleminde kullanılır."
+        "✍️ **Türkçe — Eğik Çizgi ( / ) Kuralları:**\n\n"
+        "1. Adreslerde apartman/daire ve semt/şehir arasında kullanılır.\n2. Tarihlerin yazımında kullanılır (18/12/2026).\n3. Matematikte bölme işaretidir."
     ),
     "dinozor": (
-        "🦕 **Tarih öncesi — Dinozorlar Ne Zaman Yaşadı?**\n\n"
-        "Dinozorlar, **Mezozoik Zaman** (Orta Çağ) döneminde yaşamış dev sürüngenlerdir:\n"
-        "• Yaklaşık **245 milyon yıl önce** ortaya çıkmışlar ve yaklaşık **66 milyon yıl önce** bir göktaşının çarpmasıyla nesilleri tükenmiştir."
+        "🦕 **Tarih Öncesi — Dinozorlar:**\n\n"
+        "Mezozoik Zamanda yaşamış dev sürüngenlerdir. Yaklaşık 245 milyon yıl önce ortaya çıkmış, 66 milyon yıl önce bir göktaşının çarpmasıyla yok olmuşlardır."
     ),
     "atom": (
-        "⚛️ **Fizik & Kimya — Atom ve Kararlılık:**\n\n"
-        "Bir atomun son yörüngesindeki elektron sayısını 8'e tamamlaması (**Oktet kuralı**) onu en kararlı hale getirir."
+        "⚛️ **Fizik & Kimya — Atom:**\n\n"
+        "Maddenin en küçük yapı taşçığıdır. Proton, nötron ve elektronlardan oluşur. Son yörüngesini 8'e tamamlayanlar en kararlıdır (**Oktet**)."
     ),
     "fotosentez": (
         "🌿 **Biyoloji — Fotosentez:**\n\n"
-        "Klorofilli canlıların güneş ışığı yardımıyla $CO_2$ ve $H_2O$'yu glikoza dönüştürmesidir."
+        "Klorofilli canlıların ışık enerjisiyle $CO_2$ ve $H_2O$'yu glikoza dönüştürmesidir."
     )
 }
 
@@ -156,7 +154,10 @@ def firewall_check(raw: str) -> str:
     return text
 
 def tokenize(text: str):
-    words = re.findall(r"[a-zA-ZçğıöşüÇĞİÖŞÜ0-9_]{2,}", text.lower())
+    # Türkçe karakter temizliği ve tokenizasyon
+    t = text.lower()
+    t = t.replace('ü', 'u').replace('ö', 'o').replace('ş', 's').replace('ç', 'c').replace('ğ', 'g').replace('ı', 'i')
+    words = re.findall(r"[a-z0-9_]{2,}", t)
     return [w for w in words if w not in STOPWORDS]
 
 OPS = {
@@ -198,7 +199,7 @@ def solve_math(prompt: str):
 def small_talk(prompt: str):
     p = prompt.lower().strip(" ?!.")
     if p in {"merhaba", "selam", "slm", "hey", "günaydın", "iyi akşamlar", "merhaba esila", "selam esila"}:
-        return f"Merhaba! Ben **{BOT_NAME}**. Dahili sunucu ve ansiklopedi motorumla aktif durumdayım."
+        return f"Merhaba! Ben **{BOT_NAME}**. Fizik, matematik ve tüm derslerde sorularını bekliyorum."
     return None
 
 def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
@@ -216,21 +217,34 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         if talk_res:
             return talk_res
 
-    p_lower = prompt.lower()
-    matched_content = None
+    # 1. AKILLI BENZERLİK VE TOKEN EŞLEŞTİRME (Kütle, çekim, fizik vb. yakalar)
+    q_tokens = tokenize(prompt)
+    best_match = None
+    max_score = 0
+
     for key, content in SMART_KNOWLEDGE_BASE.items():
-        if key in p_lower:
-            matched_content = content
+        key_tokens = tokenize(key)
+        # Soru içindeki kelimeler anahtar kelimeyle uyuşuyor mu?
+        score = sum(1 for kt in key_tokens if any(kt in qt for qt in q_tokens))
+        if score > max_score:
+            max_score = score
+            best_match = content
+
+    # Doğrudan kelime içinde geçiyorsa da yakala
+    p_lower_clean = prompt.lower()
+    for key, content in SMART_KNOWLEDGE_BASE.items():
+        if key in p_lower_clean:
+            best_match = content
             break
 
-    if matched_content:
-        parts.append(matched_content)
+    if best_match:
+        parts.append(best_match)
     else:
-        q_tokens = tokenize(prompt)
+        # 2. Veritabanındaki özel öğrenilenleri tara
         with get_db() as conn:
             rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
 
-        best = None
+        db_best = None
         for r in rows:
             d_tokens = tokenize(f"{r['topic']} {r['content']}")
             if not d_tokens or not q_tokens:
@@ -238,16 +252,16 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
             matched = [t for t in set(q_tokens) if t in d_tokens]
             if matched:
                 score = len(matched)
-                if best is None or score > best[0]:
-                    best = (score, r['content'])
+                if db_best is None or score > db_best[0]:
+                    db_best = (score, r['content'])
 
-        if best:
-            parts.append(best[1])
+        if db_best:
+            parts.append(db_best[1])
         else:
             parts.append(
                 f"💡 **{BOT_NAME} Akademik Açıklama:**\n\n"
-                f"*\"{prompt}\"* konusunu ansiklopedimde taradım. Bu bilgiyi hafızama eklemek için bana:\n\n"
-                f"**`Öğren: {prompt} [açıklama]`** yazarak anında öğretebilirsin!"
+                f"*\"{prompt}\"* konusunu inceledim. Bu konuyu hafızama eklemek istersen bana:\n\n"
+                f"**`Öğren: {prompt} [açıklaman]`** yazarak anında öğretebilirsin!"
             )
 
     return "\n\n".join(parts)
@@ -294,7 +308,7 @@ if st.session_state.user_id is None:
                         cur = conn.execute("INSERT INTO users (email, pw_hash) VALUES (?, ?)", (em, hash_pw(p2)))
                         uid = cur.lastrowid
                         conn.execute("INSERT INTO chats (user_id, title, updated_at) VALUES (?, ?, ?)", (uid, "Yeni Sohbet", time.time()))
-                    st.success("Kayıt tamamlandı! Giriş Yap sekmesinden girebilirsin.")
+                    st.success("Kayıt tamamlandı! Giriş yapabilirsin.")
                 except sqlite3.IntegrityError:
                     st.error("Bu e-posta adresi zaten kayıtlı.")
 
@@ -356,7 +370,7 @@ if st.session_state.user_id is None:
                                 conn.execute("DELETE FROM password_resets WHERE email = ?", (em,))
                             st.session_state.reset_stage = 1
                             st.session_state.temp_reset_email = ""
-                            st.success("Şifren yenilendi! Giriş yapabilirsin.")
+                            st.success("Şifren yenilendi!")
                     else:
                         st.error("Kod hatalı veya süresi dolmuş.")
             with col_b:
@@ -414,7 +428,7 @@ with get_db() as conn:
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Sorularını bekliyorum!")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Fizik ve diğer tüm derslerde sorularını bekliyorum!")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
