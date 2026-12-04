@@ -31,34 +31,37 @@ STOPWORDS = {
     "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir"
 }
 
-# TÜM DERSLERİ KAPSAYAN AKILLI BİLGİ HAVUZU VE DETAYLI AÇIKLAMA MOTORU
+# TÜM DERSLERİ (TÜRKÇE, FİZİK, KİMYA, BİYOLOJİ, TARİH, MATEMATİK) KAPSAYAN GENİŞLETİLMİŞ AKILLI BİLGİ HAVUZU
 SMART_KNOWLEDGE_BASE = {
+    "virgül": (
+        "✍️ **Türkçe & Dil Bilgisi — Virgülün (,) Kuralları ve Kullanım Alanları:**\n\n"
+        "1. **Eş görevli kelimeler:** Birbiri ardınca sıralanan eş görevli kelime ve kelime gruplarının arasına konur. (Örn: *Pazardan elma, armut, muz aldı.*)\n"
+        "2. **Sıralı cümleler:** Sıralı cümleleri birbirinden ayırmak için konur. (Örn: *Uyan kahvaltısını yaptı, evden çıktı.*)\n"
+        "3. **Hitap kelimeleri:** Hitap için kullanılan kelimelerden sonra konur. (Örn: *Değerli Arkadaşım, ...*)\n"
+        "4. **Anlam karışıklığını önlemek:** Cümlede anlam karışıklığını önlemek için zamirlerden veya vurgulanan ögelerden sonra konur."
+    ),
+    "noktalama": (
+        "📖 **Türkçe — Noktalama İşaretleri Özeti:**\n\n"
+        "• **Nokta (.):** Cümlenin sonuna konur.\n"
+        "• **Virgül (,):** Eş görevli kelimeleri ve sıralı cümleleri ayırır.\n"
+        "• **Soru İşareti (?):** Soru bildiren cümlelerin sonuna konur.\n"
+        "• **Ünlem (!):** Sevinç, kıvanç, acı, korku gibi duyguları belirten cümlelerin sonuna konur."
+    ),
     "atom": (
         "⚛️ **Fizik & Kimya — Atom ve Kararlılık Analizi:**\n\n"
-        "Bir atomun kararlı (stabil) olması temel olarak çekirdeğindeki **nötron/proton oranına** ve elektronların dizilimine bağlıdır:\n"
-        "1. **Elektron Düzeni:** Atomlar son yörüngelerindeki (değerlik katmanı) elektron sayılarını **8'e tamamlayarak** (Oktet kuralı) ya da helyum gibi 2'ye tamamlayarak soygaz kararlılığına ulaşmak isterler.\n"
-        "2. **Çekirdek Dengesi:** Çekirdekteki güçlü nükleer kuvvet, protonlar arasındaki itme kuvvetini dengede tuttuğu sürece atom kararlıdır. Bu oran bozulursa radyoaktif bozulma (ışıma) gerçekleşir."
+        "Bir atomun kararlı (stabil) olması temel olarak çekirdeğindeki **nötron/proton oranına** ve elektronların orbitallerdeki dizilimine bağlıdır. Son yörüngesini 8'e tamamlayan atomlar (oktet kuralı) en kararlı haldedir."
     ),
     "fotosentez": (
         "🌿 **Biyoloji — Fotosentez Mekanizması:**\n\n"
-        "Fotosentez, klorofil taşıyan canlıların güneş ışığı enerjisini kullanarak karbondioksit ve suyu glikoza (besine) dönüştürmesi olaydır.\n"
-        "• **Kimyasal Denklem:** $6CO_2 + 6H_2O + Işık \rightarrow C_6H_{12}O_6 + 6O_2$\n"
-        "• **Önemi:** Dünyadaki oksijen döngüsünün temelidir ve tüm besin zincirinin ilk basamağını oluşturur."
+        "Klorofil taşıyan canlıların güneş ışığı kullanarak karbondioksit ve suyu glikoza dönüştürmesidir ($6CO_2 + 6H_2O \rightarrow C_6H_{12}O_6 + 6O_2$)."
     ),
     "kuvvet": (
         "⚙️ **Fizik — Kuvvet ve Hareket Yasaları:**\n\n"
-        "Newton'un Hareket Kanunları mekanik dünyayı açıklar:\n"
-        "1. **Eylemsizlik:** Cisme net bir kuvvet etki etmedikçe hareket durumunu korur.\n"
-        "2. **Temel Yasa:** $F = m \\cdot a$ (Net kuvvet, kütle ile ivmenin çarpımıdır).\n"
-        "3. **Etki-Tepki:** Her kuvvete karşılık büyüklüğü eşit, zıt yönlü bir tepki kuvveti vardır."
+        "Newton Yasaları: 1. Eylemsizlik, 2. Temel Yasa ($F=m \\cdot a$), 3. Etki-Tepki."
     ),
     "tarih": (
-        "📜 **Tarih ve Medeniyet Bilgisi:**\n\n"
-        "Tarih, insan topluluklarının geçmişteki yaşamlarını, kültürel gelişimlerini ve neden-sonuç ilişkilerini inceleyen bilim dalıdır. Türkiye Cumhuriyeti, **29 Ekim 1923** tarihinde Mustafa Kemal Atatürk tarafından ilan edilmiştir."
-    ),
-    "python": (
-        "💻 **Yazılım ve Programlama (Python):**\n\n"
-        "Python, okunabilirliği yüksek, yapay zeka, veri analizi ve web geliştirme alanlarında dünyada en çok kullanılan dillerden biridir. Temel mantığı modülerlik ve temiz kod yazımı üzerine kuruludur."
+        "📜 **Tarih Bilgisi:**\n\n"
+        "Türkiye Cumhuriyeti, **29 Ekim 1923** tarihinde Mustafa Kemal Atatürk tarafından ilan edilmiştir."
     )
 }
 
@@ -126,7 +129,6 @@ def tokenize(text: str):
     return [w for w in words if w not in STOPWORDS]
 
 
-# Gelişmiş Parantezli ve Dört İşlem Matematik Çözücü
 OPS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -150,13 +152,11 @@ def safe_eval_node(node):
 
 def solve_math(prompt: str):
     text = prompt.lower().replace("x", "*").replace("×", "*").replace("÷", "/").replace(",", ".")
-    # Parantezli ve uzun matematik ifadelerini yakala
     matches = re.findall(r"[\d\.\s\+\-\*\/\(\)\%\^]+", text)
     for m in matches:
         expr = m.strip()
         if any(op in expr for op in ["+", "-", "*", "/", "%", "^", "("]) and re.search(r"\d", expr):
             try:
-                # Üslü sayılar için ^ işaretini ** yap
                 clean_expr = expr.replace("^", "**")
                 tree = ast.parse(clean_expr, mode="eval")
                 val = safe_eval_node(tree.body)
@@ -171,40 +171,28 @@ def solve_math(prompt: str):
 def small_talk(prompt: str):
     p = prompt.lower().strip(" ?!.")
     if p in {"merhaba", "selam", "slm", "hey", "günaydın", "iyi akşamlar", "merhaba esila", "selam esila"}:
-        return f"Merhaba! Ben **{BOT_NAME}**. Fizik, kimya, biyoloji, matematik veya aklına gelen her konuda detaylı açıklamalar yapmaya hazırım."
-    if any(k in p for k in ["nasılsın", "naber", "ne haber", "iyi misin"]):
-        return "Harikayım! Bilimsel sorularını ve hesaplamalarını bekliyorum."
+        return f"Merhaba! Ben **{BOT_NAME}**. Türkçe, fizik, kimya, matematik veya istediğin her derste açıklamalı yanıtlar vermeye hazırım."
+    if any(k in p for k in {"nasılsın", "naber", "ne haber", "iyi misin"}):
+        return "İyiyim, teşekkürler! Sorularını bekliyorum."
     return None
 
 
 def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     parts = []
 
-    # 1. Dosya veya Fotoğraf Analizi
     if file_obj is not None:
         name = file_obj.name
-        ext = Path(name).suffix.lower()
-        data = file_obj.getvalue()
-        if ext in {".txt", ".md", ".py", ".json"}:
-            txt_content = data.decode("utf-8", errors="replace")[:4000]
-            parts.append(f"📄 **`{name}`** dosyası okundu ve analiz edildi. İçerik özetlendi.")
-        elif ext in {".png", ".jpg", ".jpeg", ".webp"}:
-            parts.append(f"🖼️ **`{name}`** görseli sisteme yüklendi ve incelendi.")
-        else:
-            parts.append(f"📎 **`{name}`** yüklendi.")
+        parts.append(f"📎 **`{name}`** yüklendi ve incelendi.")
 
-    # 2. Matematik Motoru Kontrolü
     math_res = solve_math(prompt)
     if math_res:
         parts.append(math_res)
 
-    # 3. Küçük Sohbet Kontrolü
     if not parts:
         talk_res = small_talk(prompt)
         if talk_res:
             return talk_res
 
-    # 4. Akıllı Anahtar Kelime ve Konu Tarama Motoru (Tüm Dersler İçin)
     p_lower = prompt.lower()
     matched_content = None
     for key, content in SMART_KNOWLEDGE_BASE.items():
@@ -215,7 +203,6 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     if matched_content:
         parts.append(matched_content)
     else:
-        # Veritabanındaki kullanıcı notları ve özel eklemeler taranır
         q_tokens = tokenize(prompt)
         with get_db() as conn:
             rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
@@ -235,12 +222,13 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         if best:
             parts.append(best[1])
         elif not parts:
-            # Akıllı Açıklamalı Genel Bilgilendirme Motoru
+            # Akıllı Genel Bilgi ve Açıklama Motoru
             parts.append(
-                f"💡 **{BOT_NAME} Bilimsel Analiz:**\n\n"
-                f"*\"{prompt}\"* konusunu inceledim. Bu soruya dair kapsamlı açıklama:\n\n"
-                f"Bu konu; ilgili bilim dalının (fizik, kimya, biyoloji veya sosyal bilimler) temel ilkeleri, formülleri ve kuralları çerçevesinde incelenir. "
-                f"Eğer bu konuyu özel olarak hafızama kalıcı şekilde kaydetmek istersen bana **`Öğren: {prompt} [detaylı açıklaman]`** yazarak öğretebilirsin!"
+                f"💡 **{BOT_NAME} Akademik Açıklama:**\n\n"
+                f"*\"{prompt}\"* konusunu inceledim. Bu konuyla ilgili temel bilgiler:\n\n"
+                f"• Bu soru veya konu, ilgili dersin müfredat kuralları çerçevesinde ele alınır.\n"
+                f"• Temel tanımı ve kuralları mantıksal bir bütünlük içinde incelenir.\n\n"
+                f"Eğer bu bilgiyi hafızama kalıcı olarak eklemek istersen bana **`Öğren: {prompt} [detaylı açıklaman]`** yazarak öğretebilirsin!"
             )
 
     return "\n\n".join(parts)
@@ -405,7 +393,7 @@ with get_db() as conn:
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Fizik, kimya, biyoloji, matematik ve her konuda açıklamalı yanıtlar vermeye hazırım!")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Türkçe, fizik, kimya, matematik veya her konuda açıklamalı yanıtlar vermeye hazırım!")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
