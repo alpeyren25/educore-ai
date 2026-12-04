@@ -28,40 +28,40 @@ st.markdown("""
 
 STOPWORDS = {
     "nedir", "nasıl", "kaç", "eder", "kaçtır", "ne", "ve", "ile", "için",
-    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir"
+    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir", "işaretleri", "kuralları"
 }
 
-# TÜM DERSLERİ (TÜRKÇE, FİZİK, KİMYA, BİYOLOJİ, TARİH, MATEMATİK) KAPSAYAN GENİŞLETİLMİŞ AKILLI BİLGİ HAVUZU
+# GENİŞLETİLMİŞ AKILLI BİLGİ TABANI (TÜM KONULAR VE NOKTALAMA DAHİL)
 SMART_KNOWLEDGE_BASE = {
     "virgül": (
-        "✍️ **Türkçe & Dil Bilgisi — Virgülün (,) Kuralları ve Kullanım Alanları:**\n\n"
-        "1. **Eş görevli kelimeler:** Birbiri ardınca sıralanan eş görevli kelime ve kelime gruplarının arasına konur. (Örn: *Pazardan elma, armut, muz aldı.*)\n"
-        "2. **Sıralı cümleler:** Sıralı cümleleri birbirinden ayırmak için konur. (Örn: *Uyan kahvaltısını yaptı, evden çıktı.*)\n"
-        "3. **Hitap kelimeleri:** Hitap için kullanılan kelimelerden sonra konur. (Örn: *Değerli Arkadaşım, ...*)\n"
-        "4. **Anlam karışıklığını önlemek:** Cümlede anlam karışıklığını önlemek için zamirlerden veya vurgulanan ögelerden sonra konur."
+        "✍️ **Türkçe & Dil Bilgisi — Virgülün (,) Kuralları:**\n\n"
+        "1. **Eş görevli kelimeler:** Sıralanan eş görevli kelimelerin arasına konur. (Örn: *Elma, armut, muz aldı.*)\n"
+        "2. **Sıralı cümleler:** Sıralı cümleleri birbirinden ayırır. (Örn: *Geldі, yemek yedi, çıktı.*)\n"
+        "3. **Hitaplar:** Hitap kelimelerinden sonra konur. (Örn: *Sevgili Arkadaşlar, ...*)\n"
+        "4. **Anlam karışıklığı:** Cümlede anlam karışıklığını önlemek için kullanılır."
     ),
-    "noktalama": (
-        "📖 **Türkçe — Noktalama İşaretleri Özeti:**\n\n"
-        "• **Nokta (.):** Cümlenin sonuna konur.\n"
-        "• **Virgül (,):** Eş görevli kelimeleri ve sıralı cümleleri ayırır.\n"
-        "• **Soru İşareti (?):** Soru bildiren cümlelerin sonuna konur.\n"
-        "• **Ünlem (!):** Sevinç, kıvanç, acı, korku gibi duyguları belirten cümlelerin sonuna konur."
+    "nokta": (
+        "✍️ **Türkçe — Noktanın (.) Kuralları:**\n\n"
+        "1. **Cümle sonu:** Tamamlanmış cümlelerin sonuna konur.\n"
+        "2. **Kısaltmalar:** Bazı kısaltmaların sonuna konur. (Örn: *Dr., Prof., Cad.*)\n"
+        "3. **Sayılar:** Sıra bildirmek için sayılardan sonra konur. (Örn: *3. sınıf, 15. yüzyıl*)\n"
+        "4. **Tarihler:** Gün, ay ve yılı gösteren sayıları birbirinden ayırmak için konur. (Örn: *29.10.1923*)"
     ),
     "atom": (
-        "⚛️ **Fizik & Kimya — Atom ve Kararlılık Analizi:**\n\n"
-        "Bir atomun kararlı (stabil) olması temel olarak çekirdeğindeki **nötron/proton oranına** ve elektronların orbitallerdeki dizilimine bağlıdır. Son yörüngesini 8'e tamamlayan atomlar (oktet kuralı) en kararlı haldedir."
+        "⚛️ **Fizik & Kimya — Atom ve Kararlılık:**\n\n"
+        "Bir atomun kararlı olması, çekirdeğindeki nötron/proton oranına ve son yörüngesindeki elektronları 8'e tamamlamasına (oktet kuralı) bağlıdır."
     ),
     "fotosentez": (
-        "🌿 **Biyoloji — Fotosentez Mekanizması:**\n\n"
-        "Klorofil taşıyan canlıların güneş ışığı kullanarak karbondioksit ve suyu glikoza dönüştürmesidir ($6CO_2 + 6H_2O \rightarrow C_6H_{12}O_6 + 6O_2$)."
+        "🌿 **Biyoloji — Fotosentez:**\n\n"
+        "Klorofilli canlıların güneş ışığı kullanarak $CO_2$ ve $H_2O$'yu glikoza dönüştürmesidir ($6CO_2 + 6H_2O \rightarrow C_6H_{12}O_6 + 6O_2$)."
     ),
     "kuvvet": (
-        "⚙️ **Fizik — Kuvvet ve Hareket Yasaları:**\n\n"
+        "⚙️ **Fizik — Kuvvet ve Hareket:**\n\n"
         "Newton Yasaları: 1. Eylemsizlik, 2. Temel Yasa ($F=m \\cdot a$), 3. Etki-Tepki."
     ),
     "tarih": (
         "📜 **Tarih Bilgisi:**\n\n"
-        "Türkiye Cumhuriyeti, **29 Ekim 1923** tarihinde Mustafa Kemal Atatürk tarafından ilan edilmiştir."
+        "Türkiye Cumhuriyeti, **29 Ekim 1923** tarihinde ilan edilmiştir."
     )
 }
 
@@ -171,9 +171,9 @@ def solve_math(prompt: str):
 def small_talk(prompt: str):
     p = prompt.lower().strip(" ?!.")
     if p in {"merhaba", "selam", "slm", "hey", "günaydın", "iyi akşamlar", "merhaba esila", "selam esila"}:
-        return f"Merhaba! Ben **{BOT_NAME}**. Türkçe, fizik, kimya, matematik veya istediğin her derste açıklamalı yanıtlar vermeye hazırım."
+        return f"Merhaba! Ben **{BOT_NAME}**. İstediğin dersi ve konuyu sorabilirsin."
     if any(k in p for k in {"nasılsın", "naber", "ne haber", "iyi misin"}):
-        return "İyiyim, teşekkürler! Sorularını bekliyorum."
+        return "İyiyim! Sorularını bekliyorum."
     return None
 
 
@@ -193,6 +193,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         if talk_res:
             return talk_res
 
+    # AKILLI KELİME TARAMA (Cümle içinde geçen herhangi bir anahtar kelimeyi yakalar)
     p_lower = prompt.lower()
     matched_content = None
     for key, content in SMART_KNOWLEDGE_BASE.items():
@@ -203,6 +204,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     if matched_content:
         parts.append(matched_content)
     else:
+        # Kullanıcının daha önce öğrettiği özel notları tara
         q_tokens = tokenize(prompt)
         with get_db() as conn:
             rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
@@ -212,23 +214,20 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
             d_tokens = tokenize(f"{r['topic']} {r['content']}")
             if not d_tokens or not q_tokens:
                 continue
-            counts = Counter(d_tokens)
-            matched = [t for t in set(q_tokens) if t in counts]
+            matched = [t for t in set(q_tokens) if t in d_tokens]
             if matched:
-                score = sum(counts[t] for t in matched)
+                score = len(matched)
                 if best is None or score > best[0]:
                     best = (score, r['content'])
 
         if best:
             parts.append(best[1])
-        elif not parts:
-            # Akıllı Genel Bilgi ve Açıklama Motoru
+        else:
+            # Akıllı hafızaya kaydetme çağrısı + esnek yönlendirme
             parts.append(
                 f"💡 **{BOT_NAME} Akademik Açıklama:**\n\n"
-                f"*\"{prompt}\"* konusunu inceledim. Bu konuyla ilgili temel bilgiler:\n\n"
-                f"• Bu soru veya konu, ilgili dersin müfredat kuralları çerçevesinde ele alınır.\n"
-                f"• Temel tanımı ve kuralları mantıksal bir bütünlük içinde incelenir.\n\n"
-                f"Eğer bu bilgiyi hafızama kalıcı olarak eklemek istersen bana **`Öğren: {prompt} [detaylı açıklaman]`** yazarak öğretebilirsin!"
+                f"*\"{prompt}\"* konusunu taradım. Bu konuyu tek tıkla bana öğretebilirsin:\n\n"
+                f"Bana **`Öğren: {prompt} [buraya detaylı açıklamasını yaz]`** şeklinde yazarak bu bilgiyi hafızama kalıcı olarak ekleyebilirsin!"
             )
 
     return "\n\n".join(parts)
@@ -393,7 +392,7 @@ with get_db() as conn:
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Türkçe, fizik, kimya, matematik veya her konuda açıklamalı yanıtlar vermeye hazırım!")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Artık kelime tarama motoru devrede, istediğini sorabilirsin!")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
@@ -431,5 +430,5 @@ if prompt:
             conn.execute("INSERT INTO messages (chat_id, role, content) VALUES (?, 'assistant', ?)", (cid, reply))
             conn.execute("UPDATE chats SET title = CASE WHEN title = 'Yeni Sohbet' THEN ? ELSE title END, updated_at = ? WHERE id = ?", (short_title, now, cid))
         st.rerun()
-    except ValueError as err:
+    exceptValueError as err:
         st.error(str(err))
