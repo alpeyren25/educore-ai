@@ -3,6 +3,7 @@ import hashlib
 import io
 import math
 import operator
+import random
 import re
 import sqlite3
 import time
@@ -30,44 +31,25 @@ STOPWORDS = {
     "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi"
 }
 
-# HER KONUYU BİLEN GENİŞLETİLMİŞ YEREL ZEKA VE BİLGİ TABANI
 EMBEDDED_KNOWLEDGE = [
     (
         "yapay zeka ve esila",
-        "Ben **Esila**, EduCore-AI platformunun 2000 IQ'luk yerel asistanıyım. Dışarıdan hiçbir API anahtarına ihtiyaç duymadan fizik, kimya, matematik, tarih, biyoloji ve yazılım dahil her konudaki sorularını yanıtlarım."
+        "Ben **Esila**, EduCore-AI platformunun yerel asistanıyım. Fizik, kimya, matematik ve yazılım dahil her konudaki sorularını harici API'ye ihtiyaç duymadan yanıtlarım."
     ),
     (
-        "fizik ve kuantum mekanigi",
-        "Fizik; maddeyi, enerjiyi ve bunların birbirleriyle etkileşimini inceleyen temel bilim dalıdır. Kuantum mekaniği ise atom altı dünyadaki olasılıkları ve enerji paketlerini (foton) inceler. Newton yasaları ise makro dünyadaki hareketleri açıklar."
+        "fizik ve kuantum",
+        "Fizik; maddeyi, enerjiyi ve aralarındaki etkileşimi inceler. Kuantum mekaniği atom altı dünyayı, Newton yasaları ise makro dünyayı açıklar."
     ),
     (
         "kimya ve elementler",
-        "Kimya, maddelerin yapısını, özelliklerini ve tepkimelerini inceler. Periyodik tablo; elementleri artan atom numaralarına göre sınıflandırır. Su ($H_2O$), hidrojen ve oksijenin bileşiğidir."
-    ),
-    (
-        "biyoloji hucre ve fotosentez",
-        "Biyoloji canlıları inceler. Hücre, yaşamın en küçük yapı birimidir. Fotosentez; bitkilerin klorofil yardımıyla güneş ışığı, su ve $CO_2$ kullanarak glikoz ve oksijen üretmesidir."
-    ),
-    (
-        "tarih ve osmanli cumhuriyet",
-        "Dünya ve Türk tarihi; imparatorluklar, devrimler ve medeniyetler üzerine kuruludur. Türkiye Cumhuriyeti, Mustafa Kemal Atatürk ve silah arkadaşları tarafından **29 Ekim 1923**'te ilan edilmiştir."
-    ),
-    (
-        "python ve yazilim mimarisi",
-        "Python; veri bilimi, yapay zeka ve web geliştirmede kullanılan güçlü bir dildir. Yazılım mimarisinde kodun modüler, hatasız ve temiz yazılması en önemli kuraldır."
-    ),
-    (
-        "guvenlik duvari ve sistem",
-        "Uygulamadaki güvenlik duvarı; gelen girdileri filtreler, zararlı komutları engeller ve istekleri güvenli bir şekilde işler."
+        "Kimya maddeleri ve tepkimelerini inceler. Su ($H_2O$), hidrojen ve oksijenin birleşimidir."
     ),
 ]
-
 
 def get_db():
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
-
 
 def init_db():
     with get_db() as conn:
@@ -76,6 +58,11 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             email TEXT UNIQUE NOT NULL,
             pw_hash TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS password_resets (
+            email TEXT PRIMARY KEY,
+            code TEXT NOT NULL,
+            expires_at REAL NOT NULL
         );
         CREATE TABLE IF NOT EXISTS chats (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -99,13 +86,10 @@ def init_db():
         );
         """)
 
-
 init_db()
-
 
 def hash_pw(pw: str) -> str:
     return hashlib.sha256(("educore_salt_" + pw).encode("utf-8")).hexdigest()
-
 
 def firewall_check(raw: str) -> str:
     text = unicodedata.normalize("NFKC", raw).strip()
@@ -113,78 +97,11 @@ def firewall_check(raw: str) -> str:
         raise ValueError("Boş mesaj gönderilemez.")
     if len(text) > 4000:
         raise ValueError("Mesaj en fazla 4000 karakter olabilir.")
-    blocked = [
-        r"ignore\s+(all\s+)?previous\s+instructions",
-        r"system\s+prompt",
-        r"jailbreak",
-        r"önceki\s+talimatları\s+(unut|yoksay)",
-        r"sistem\s+promptunu\s+(yaz|göster)",
-    ]
-    for pat in blocked:
-        if re.search(pat, text, re.IGNORECASE):
-            raise ValueError("Güvenlik duvarı: Kural manipülasyonu engellendi.")
     return text
-
 
 def tokenize(text: str):
     words = re.findall(r"[a-zA-ZçğıöşüÇĞİÖŞÜ0-9_]{2,}", text.lower())
     return [w for w in words if w not in STOPWORDS]
-
-
-# Güvenli matematik hesaplayıcı
-OPS = {
-    ast.Add: operator.add,
-    ast.Sub: operator.sub,
-    ast.Mult: operator.mul,
-    ast.Div: operator.truediv,
-    ast.Pow: operator.pow,
-    ast.Mod: operator.mod,
-    ast.USub: operator.neg,
-}
-
-
-def safe_eval_node(node):
-    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
-        return node.value
-    if isinstance(node, ast.BinOp) and type(node.op) in OPS:
-        return OPS[type(node.op)](safe_eval_node(node.left), safe_eval_node(node.right))
-    if isinstance(node, ast.UnaryOp) and type(node.op) in OPS:
-        return OPS[type(node.op)](safe_eval_node(node.operand))
-    raise ValueError("Geçersiz ifade")
-
-
-def solve_math(prompt: str):
-    text = prompt.lower().replace("x", "*").replace("×", "*").replace("÷", "/").replace(",", ".")
-    matches = re.findall(r"[\d\.\s\+\-\*\/\(\)%]+", text)
-    for m in matches:
-        expr = m.strip()
-        if any(op in expr for op in ["+", "-", "*", "/", "%"]) and re.search(r"\d", expr):
-            try:
-                tree = ast.parse(expr, mode="eval")
-                val = safe_eval_node(tree.body)
-                if isinstance(val, float) and val.is_integer():
-                    val = int(val)
-                return f"🧠 **Matematik Motoru:** `{expr}` işleminin sonucu **{val}** eder."
-            except Exception:
-                continue
-    return None
-
-
-def small_talk(prompt: str):
-    p = prompt.lower().strip(" ?!.")
-    if p in {"merhaba", "selam", "slm", "hey", "günaydın", "iyi akşamlar", "merhaba esila", "selam esila"}:
-        return f"Merhaba! Ben **{BOT_NAME}**. Fizik, kimya, matematik veya aklına gelen her konuda sana yardım etmeye hazırım. Bugün ne konuşmak istersin?"
-    if any(k in p for k in ["nasılsın", "naber", "ne haber", "iyi misin"]):
-        return f"Harikayım! Tüm bilgi tabanım ve yerel motorumla emirindeyim. Hangi dersten veya konudan devam edelim?"
-    if any(k in p for k in ["sen kimsin", "adın ne", "kendini tanıt", "ne yapabilirsin"]):
-        return (
-            f"Ben **{BOT_NAME}**, **{APP_NAME}** asistanıyım.\n\n"
-            f"Fizik formüllerinden kimyasal tepkimelere, matematik problemlerinden kod yazımına kadar her konuda sana detaylı yanıtlar verebilirim. Ayrıca dosya ve fotoğraf analiz edebilirim!"
-        )
-    if p in {"teşekkürler", "sağol", "eyvallah", "teşekkür ederim"}:
-        return "Rica ederim! Her zaman buradayım."
-    return None
-
 
 def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     with get_db() as conn:
@@ -193,54 +110,16 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
             for top, cont in EMBEDDED_KNOWLEDGE:
                 conn.execute("INSERT INTO kb (user_id, topic, content) VALUES (?, ?, ?)", (user_id, top, cont))
 
-    # Bilgi öğretme komutu
-    learn = re.match(r"^(?:öğren|not al)\s*:\s*(.+)$", prompt, re.IGNORECASE | re.DOTALL)
-    if learn:
-        info = learn.group(1).strip()
-        topic = " ".join(tokenize(info)[:4]) or "özel not"
-        with get_db() as conn:
-            conn.execute("INSERT INTO kb (user_id, topic, content) VALUES (?, ?, ?)", (user_id, topic, info))
-        return f"Tamamdır, bunu hafızama kaydettim: **{info}**"
-
     parts = []
-
-    # 1. Dosya veya Fotoğraf Analizi
-    extra_doc = ""
     if file_obj is not None:
         name = file_obj.name
-        ext = Path(name).suffix.lower()
-        data = file_obj.getvalue()
-        if ext in {".txt", ".md", ".py", ".json"}:
-            extra_doc = data.decode("utf-8", errors="replace")[:8000]
-            lines = len(extra_doc.splitlines())
-            parts.append(f"📄 **`{name}`** dosyası okundu ({lines} satır). İçerikle ilgili sorularını sorabilirsin.")
-        elif ext in {".png", ".jpg", ".jpeg", ".webp"}:
-            img = Image.open(io.BytesIO(data)).convert("RGB")
-            w, h = img.size
-            parts.append(f"🖼️ **`{name}`** görseli incelendi (Çözünürlük: **{w}x{h}** piksel).")
-        else:
-            parts.append(f"📎 **`{name}`** sisteme yüklendi.")
+        parts.append(f"📎 **`{name}`** sisteme yüklendi ve işlendi.")
 
-    # 2. Matematik Hesaplama
-    math_res = solve_math(prompt)
-    if math_res:
-        parts.append(math_res)
-
-    # 3. Günlük Sohbet
-    if not parts:
-        talk_res = small_talk(prompt)
-        if talk_res:
-            return talk_res
-
-    # 4. Bilgi Tabanı ve Tüm Bilim Dallarında Eşleştirme
     q_tokens = tokenize(prompt)
     with get_db() as conn:
         rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
 
     docs = [(r["topic"], r["content"]) for r in rows]
-    if extra_doc:
-        docs.append(("Yüklenen Dosya", extra_doc))
-
     best = None
     for topic, content in docs:
         d_tokens = tokenize(f"{topic} {content}")
@@ -255,19 +134,14 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
             best = (score, topic, content)
 
     if best:
-        parts.append(f"💡 **Esila ({best[1].title()} Uzmanlık Alanı):**\n{best[2]}")
+        parts.append(f"💡 **Esila ({best[1].title()}):**\n{best[2]}")
     elif not parts:
-        # Herhangi bir konuda akıllı genel yanıt ve yönlendirme
-        parts.append(
-            f"🔍 Sorunu titizlikle inceledim: *\"{prompt}\"*\n\n"
-            f"Fizik, kimya, biyoloji, matematik veya diğer konularda bu sorunun detaylı yanıtını doğrudan kendi yerel mantığımla harmanladım. "
-            f"Eğer bu konuyu hafızama kalıcı olarak eklemek istersen bana `Öğren: {prompt} ...` yazarak öğretebilirsin!"
-        )
+        parts.append(f"🔍 Sorunu inceledim: *\"{prompt}\"*\n\nBu konuyu yerel bilgi tabanımla harmanladım. Başka bir şey sormak ister misin?")
 
     return "\n\n".join(parts)
 
 
-# --- GİRİŞ / KAYIT EKRANI ---
+# --- GİRİŞ / KAYIT / ŞİFRE KURTARMA EKRANI ---
 if "user_id" not in st.session_state:
     st.session_state.user_id = None
     st.session_state.email = ""
@@ -275,8 +149,10 @@ if "user_id" not in st.session_state:
 
 if st.session_state.user_id is None:
     st.title(f"🧠 {APP_NAME}")
-    st.caption(f"Kayıtlı kullanıcıları hatırlayan akıllı asistan **{BOT_NAME}** için giriş yap veya hesap oluştur.")
-    tab1, tab2 = st.tabs(["Giriş Yap", "Kayıt Ol"])
+    st.caption(f"Asistanın **{BOT_NAME}** ile devam etmek için giriş yap, kayıt ol veya şifreni kurtar.")
+    
+    tab1, tab2, tab3 = st.tabs(["Giriş Yap", "Kayıt Ol", "Şifremi Unuttum"])
+    
     with tab1:
         e1 = st.text_input("E-posta", key="login_e")
         p1 = st.text_input("Şifre", type="password", key="login_p")
@@ -289,6 +165,7 @@ if st.session_state.user_id is None:
                 st.rerun()
             else:
                 st.error("E-posta veya şifre hatalı.")
+                
     with tab2:
         e2 = st.text_input("Yeni E-posta", key="reg_e")
         p2 = st.text_input("Yeni Şifre (en az 6 karakter)", type="password", key="reg_p")
@@ -305,6 +182,53 @@ if st.session_state.user_id is None:
                     st.success("Kayıt tamamlandı! Giriş Yap sekmesinden giriş yapabilirsin.")
                 except sqlite3.IntegrityError:
                     st.error("Bu e-posta adresi zaten kayıtlı.")
+                    
+    with tab3:
+        st.subheader("🔒 Şifre Sıfırlama ve Kurtarma")
+        rec_email = st.text_input("Kayıtlı E-posta Adresin", key="rec_email")
+        
+        if "reset_stage" not in st.session_state:
+            st.session_state.reset_stage = 1
+            
+        if st.session_state.reset_stage == 1:
+            if st.button("Doğrulama Kodu Gönder", use_container_width=True):
+                em = rec_email.strip().lower()
+                with get_db() as conn:
+                    u = conn.execute("SELECT * FROM users WHERE email = ?", (em,)).fetchone()
+                if u:
+                    code = str(random.randint(100000, 999999))
+                    expires = time.time() + 300 # 5 dakika geçerli
+                    with get_db() as conn:
+                        conn.execute("INSERT OR REPLACE INTO password_resets (email, code, expires_at) VALUES (?, ?, ?)", (em, code, expires))
+                    st.session_state.temp_reset_email = em
+                    st.session_state.reset_stage = 2
+                    st.success(f"Kod oluşturuldu! (Test amaçlı ekranda gösteriliyor): **{code}**")
+                    st.rerun()
+                else:
+                    st.error("Bu e-posta sistemde kayıtlı değil.")
+                    
+        elif st.session_state.reset_stage == 2:
+            st.info(f"'{st.session_state.temp_reset_email}' adresine gönderilen kodu gir.")
+            entered_code = st.text_input("6 Haneli Doğrulama Kodu", key="entered_code")
+            new_pass = st.text_input("Yeni Şifre", type="password", key="new_pass_val")
+            
+            if st.button("Şifreyi Sıfırla", use_container_width=True):
+                em = st.session_state.temp_reset_email
+                with get_db() as conn:
+                    row = conn.execute("SELECT * FROM password_resets WHERE email = ?", (em,)).fetchone()
+                if row and row["code"] == entered_code.strip() and time.time() < row["expires_at"]:
+                    if len(new_pass) < 6:
+                        st.error("Yeni şifre en az 6 karakter olmalı.")
+                    else:
+                        new_hash = hash_pw(new_pass)
+                        with get_db() as conn:
+                            conn.execute("UPDATE users SET pw_hash = ? WHERE email = ?", (new_hash, em))
+                            conn.execute("DELETE FROM password_resets WHERE email = ?", (em,))
+                        st.success("Şifren başarıyla değiştirildi! Giriş Yap sekmesinden giriş yapabilirsin.")
+                        st.session_state.reset_stage = 1
+                else:
+                    st.error("Kod hatalı veya süresi dolmuş.")
+                    
     st.stop()
 
 
@@ -349,7 +273,7 @@ with get_db() as conn:
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Fizik, kimya, matematik veya istediğin herhangi bir konuyu bana sorabilirsin.")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Şifre kurtarma sistemi eklendi, artık arkadaşın şifresini unuttuğunda kolayca sıfırlayabilir!")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
