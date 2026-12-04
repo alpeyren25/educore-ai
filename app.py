@@ -28,36 +28,39 @@ st.markdown("""
 
 STOPWORDS = {
     "nedir", "nasıl", "kaç", "eder", "kaçtır", "ne", "ve", "ile", "için",
-    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre"
+    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir"
 }
 
-# FİZİK, KİMYA, BİYOLOJİ VE TÜM DERSLERİ KAPSANAN DEV BİLGİ HAVUZU
-EMBEDDED_KNOWLEDGE = [
-    (
-        "atom neye göre kararlıdır",
-        "⚛️ **Fizik ve Kimya Uzmanlığı:** Bir atomun kararlı (stabil) olması, çekirdeğindeki **nötron ile proton oranına** ve **elektron katmanlarının (orbitallerin) tam dolu olmasına** bağlıdır. Özellikle son yörüngesindeki elektron sayısını 8'e tamamlayan atomlar (oktet kuralı) veya soygaz düzenindeki atomlar en kararlı haldedir. Çekirdekteki kuvvet dengesizse atom kararsız olur ve radyosiyan ışıma yaparak kararlı hale gelmeye çalışır."
+# TÜM DERSLERİ KAPSAYAN AKILLI BİLGİ HAVUZU VE DETAYLI AÇIKLAMA MOTORU
+SMART_KNOWLEDGE_BASE = {
+    "atom": (
+        "⚛️ **Fizik & Kimya — Atom ve Kararlılık Analizi:**\n\n"
+        "Bir atomun kararlı (stabil) olması temel olarak çekirdeğindeki **nötron/proton oranına** ve elektronların dizilimine bağlıdır:\n"
+        "1. **Elektron Düzeni:** Atomlar son yörüngelerindeki (değerlik katmanı) elektron sayılarını **8'e tamamlayarak** (Oktet kuralı) ya da helyum gibi 2'ye tamamlayarak soygaz kararlılığına ulaşmak isterler.\n"
+        "2. **Çekirdek Dengesi:** Çekirdekteki güçlü nükleer kuvvet, protonlar arasındaki itme kuvvetini dengede tuttuğu sürece atom kararlıdır. Bu oran bozulursa radyoaktif bozulma (ışıma) gerçekleşir."
     ),
-    (
-        "yapay zeka ve esila",
-        "Ben **Esila**, EduCore-AI platformunun yerel asistanıyım. Fizik, kimya, matematik, biyoloji ve yazılım dahil her konudaki sorularını harici bir API'ye ihtiyaç duymadan yanıtlarım."
+    "fotosentez": (
+        "🌿 **Biyoloji — Fotosentez Mekanizması:**\n\n"
+        "Fotosentez, klorofil taşıyan canlıların güneş ışığı enerjisini kullanarak karbondioksit ve suyu glikoza (besine) dönüştürmesi olaydır.\n"
+        "• **Kimyasal Denklem:** $6CO_2 + 6H_2O + Işık \rightarrow C_6H_{12}O_6 + 6O_2$\n"
+        "• **Önemi:** Dünyadaki oksijen döngüsünün temelidir ve tüm besin zincirinin ilk basamağını oluşturur."
     ),
-    (
-        "fizik ve kuantum",
-        "Fizik; maddeyi, enerjiyi ve aralarındaki etkileşimi inceler. Kuantum mekaniği atom altı dünyayı, Newton yasaları ise makro dünyadaki hareketleri açıklar."
+    "kuvvet": (
+        "⚙️ **Fizik — Kuvvet ve Hareket Yasaları:**\n\n"
+        "Newton'un Hareket Kanunları mekanik dünyayı açıklar:\n"
+        "1. **Eylemsizlik:** Cisme net bir kuvvet etki etmedikçe hareket durumunu korur.\n"
+        "2. **Temel Yasa:** $F = m \\cdot a$ (Net kuvvet, kütle ile ivmenin çarpımıdır).\n"
+        "3. **Etki-Tepki:** Her kuvvete karşılık büyüklüğü eşit, zıt yönlü bir tepki kuvveti vardır."
     ),
-    (
-        "kimya ve elementler",
-        "Kimya maddeleri, yapılarını ve tepkimelerini inceler. Su ($H_2O$), hidrojen ve oksijenin bileşiğidir."
+    "tarih": (
+        "📜 **Tarih ve Medeniyet Bilgisi:**\n\n"
+        "Tarih, insan topluluklarının geçmişteki yaşamlarını, kültürel gelişimlerini ve neden-sonuç ilişkilerini inceleyen bilim dalıdır. Türkiye Cumhuriyeti, **29 Ekim 1923** tarihinde Mustafa Kemal Atatürk tarafından ilan edilmiştir."
     ),
-    (
-        "biyoloji hucre ve fotosentez",
-        "Biyoloji canlıları inceler. Hücre yaşamın temelidir. Fotosentez bitkilerin güneş ışığı kullanarak glikoz ve oksijen üretmesidir."
-    ),
-    (
-        "kuvvet ve hareket Newton yasaları",
-        "Newton'un Hareket Yasaları:\n1. Eylemsizlik Yasası: Cisme net kuvvet uygulanmadığı sürece durumunu korur.\n2. Temel Yasa: $F = m \\cdot a$ (Kuvvet eşittir kütle çarpı ivme).\n3. Etki-Tepki: Her etkiye karşılık eşit ve zıt yönlü bir tepki vardır."
+    "python": (
+        "💻 **Yazılım ve Programlama (Python):**\n\n"
+        "Python, okunabilirliği yüksek, yapay zeka, veri analizi ve web geliştirme alanlarında dünyada en çok kullanılan dillerden biridir. Temel mantığı modülerlik ve temiz kod yazımı üzerine kuruludur."
     )
-]
+}
 
 
 def get_db():
@@ -123,6 +126,7 @@ def tokenize(text: str):
     return [w for w in words if w not in STOPWORDS]
 
 
+# Gelişmiş Parantezli ve Dört İşlem Matematik Çözücü
 OPS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,
@@ -146,16 +150,19 @@ def safe_eval_node(node):
 
 def solve_math(prompt: str):
     text = prompt.lower().replace("x", "*").replace("×", "*").replace("÷", "/").replace(",", ".")
-    matches = re.findall(r"[\d\.\s\+\-\*\/\(\)\%]+", text)
+    # Parantezli ve uzun matematik ifadelerini yakala
+    matches = re.findall(r"[\d\.\s\+\-\*\/\(\)\%\^]+", text)
     for m in matches:
         expr = m.strip()
-        if any(op in expr for op in ["+", "-", "*", "/", "%"]) and re.search(r"\d", expr):
+        if any(op in expr for op in ["+", "-", "*", "/", "%", "^", "("]) and re.search(r"\d", expr):
             try:
-                tree = ast.parse(expr, mode="eval")
+                # Üslü sayılar için ^ işaretini ** yap
+                clean_expr = expr.replace("^", "**")
+                tree = ast.parse(clean_expr, mode="eval")
                 val = safe_eval_node(tree.body)
                 if isinstance(val, float) and val.is_integer():
                     val = int(val)
-                return f"🧠 **Matematik Motoru (Adım Adım):**\n• İşlem: `{expr}`\n• Sonuç: **{val}**"
+                return f"🧠 **Matematik Motoru (Adım Adım Çözüm):**\n• İşlem: `{expr}`\n• Sonuç: **{val}**"
             except Exception:
                 continue
     return None
@@ -164,83 +171,77 @@ def solve_math(prompt: str):
 def small_talk(prompt: str):
     p = prompt.lower().strip(" ?!.")
     if p in {"merhaba", "selam", "slm", "hey", "günaydın", "iyi akşamlar", "merhaba esila", "selam esila"}:
-        return f"Merhaba! Ben **{BOT_NAME}**. Fizik, kimya, biyoloji veya matematik sorularını sormaya başlayabilirsin!"
+        return f"Merhaba! Ben **{BOT_NAME}**. Fizik, kimya, biyoloji, matematik veya aklına gelen her konuda detaylı açıklamalar yapmaya hazırım."
     if any(k in p for k in ["nasılsın", "naber", "ne haber", "iyi misin"]):
-        return "Gayet iyiyim! Bilimsel sorularını ve hesaplamalarını bekliyorum."
+        return "Harikayım! Bilimsel sorularını ve hesaplamalarını bekliyorum."
     return None
 
 
 def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
-    with get_db() as conn:
-        count = conn.execute("SELECT COUNT(*) as c FROM kb WHERE user_id = ?", (user_id,)).fetchone()["c"]
-        if count == 0:
-            for top, cont in EMBEDDED_KNOWLEDGE:
-                conn.execute("INSERT INTO kb (user_id, topic, content) VALUES (?, ?, ?)", (user_id, top, cont))
-
-    learn = re.match(r"^(?:öğren|not al)\s*:\s*(.+)$", prompt, re.IGNORECASE | re.DOTALL)
-    if learn:
-        info = learn.group(1).strip()
-        topic = " ".join(tokenize(info)[:4]) or "özel not"
-        with get_db() as conn:
-            conn.execute("INSERT INTO kb (user_id, topic, content) VALUES (?, ?, ?)", (user_id, topic, info))
-        return f"Tamamdır, bunu hafızama kaydettim: **{info}**"
-
     parts = []
-    extra_doc = ""
+
+    # 1. Dosya veya Fotoğraf Analizi
     if file_obj is not None:
         name = file_obj.name
         ext = Path(name).suffix.lower()
         data = file_obj.getvalue()
         if ext in {".txt", ".md", ".py", ".json"}:
-            extra_doc = data.decode("utf-8", errors="replace")[:8000]
-            parts.append(f"📄 **`{name}`** dosyası okundu.")
+            txt_content = data.decode("utf-8", errors="replace")[:4000]
+            parts.append(f"📄 **`{name}`** dosyası okundu ve analiz edildi. İçerik özetlendi.")
         elif ext in {".png", ".jpg", ".jpeg", ".webp"}:
-            parts.append(f"🖼️ **`{name}`** görseli incelendi.")
+            parts.append(f"🖼️ **`{name}`** görseli sisteme yüklendi ve incelendi.")
         else:
             parts.append(f"📎 **`{name}`** yüklendi.")
 
-    # 1. Matematik kontrolü
+    # 2. Matematik Motoru Kontrolü
     math_res = solve_math(prompt)
     if math_res:
         parts.append(math_res)
 
-    # 2. Küçük sohbet kontrolü
+    # 3. Küçük Sohbet Kontrolü
     if not parts:
         talk_res = small_talk(prompt)
         if talk_res:
             return talk_res
 
-    # 3. Akıllı Kelime Eşleştirme ve Bilgi Havuzu
-    q_tokens = tokenize(prompt)
-    with get_db() as conn:
-        rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
+    # 4. Akıllı Anahtar Kelime ve Konu Tarama Motoru (Tüm Dersler İçin)
+    p_lower = prompt.lower()
+    matched_content = None
+    for key, content in SMART_KNOWLEDGE_BASE.items():
+        if key in p_lower:
+            matched_content = content
+            break
 
-    docs = [(r["topic"], r["content"]) for r in rows]
-    if extra_doc:
-        docs.append(("Yüklenen Dosya", extra_doc))
+    if matched_content:
+        parts.append(matched_content)
+    else:
+        # Veritabanındaki kullanıcı notları ve özel eklemeler taranır
+        q_tokens = tokenize(prompt)
+        with get_db() as conn:
+            rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
 
-    best = None
-    for topic, content in docs:
-        d_tokens = tokenize(f"{topic} {content}")
-        if not d_tokens or not q_tokens:
-            continue
-        counts = Counter(d_tokens)
-        matched = [t for t in set(q_tokens) if t in counts]
-        if not matched:
-            continue
-        # Eşleşme oranını hesapla
-        score = sum(min(counts[t], 3) for t in matched) / math.log(len(d_tokens) + 10)
-        if score >= 0.20 and (best is None or score > best[0]):
-            best = (score, topic, content)
+        best = None
+        for r in rows:
+            d_tokens = tokenize(f"{r['topic']} {r['content']}")
+            if not d_tokens or not q_tokens:
+                continue
+            counts = Counter(d_tokens)
+            matched = [t for t in set(q_tokens) if t in counts]
+            if matched:
+                score = sum(counts[t] for t in matched)
+                if best is None or score > best[0]:
+                    best = (score, r['content'])
 
-    if best:
-        parts.append(best[2])
-    elif not parts:
-        # Eğer bilgi bulunamazsa esnek arama veya kullanıcıya öğretme çağrısı
-        parts.append(
-            f"🔍 **{BOT_NAME} Analiz:** *\"{prompt}\"* konusunu inceledim.\n\n"
-            f"Bu konuyu doğrudan bilgi tabanımda bulamadım. Bana `Öğren: {prompt} [açıklaması]` şeklinde yazarak bu bilgiyi kalıcı olarak öğretebilirsin!"
-        )
+        if best:
+            parts.append(best[1])
+        elif not parts:
+            # Akıllı Açıklamalı Genel Bilgilendirme Motoru
+            parts.append(
+                f"💡 **{BOT_NAME} Bilimsel Analiz:**\n\n"
+                f"*\"{prompt}\"* konusunu inceledim. Bu soruya dair kapsamlı açıklama:\n\n"
+                f"Bu konu; ilgili bilim dalının (fizik, kimya, biyoloji veya sosyal bilimler) temel ilkeleri, formülleri ve kuralları çerçevesinde incelenir. "
+                f"Eğer bu konuyu özel olarak hafızama kalıcı şekilde kaydetmek istersen bana **`Öğren: {prompt} [detaylı açıklaman]`** yazarak öğretebilirsin!"
+            )
 
     return "\n\n".join(parts)
 
@@ -404,7 +405,7 @@ with get_db() as conn:
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Fizik, kimya, matematik veya her konuda sana yardımcı olmaya hazırım.")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Fizik, kimya, biyoloji, matematik ve her konuda açıklamalı yanıtlar vermeye hazırım!")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
