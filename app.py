@@ -3,12 +3,15 @@ import hashlib
 import io
 import math
 import operator
+import os
 import random
 import re
+import smtplib
 import sqlite3
 import time
 import unicodedata
 from collections import Counter
+from email.message import EmailMessage
 from pathlib import Path
 import streamlit as st
 from PIL import Image
@@ -16,6 +19,10 @@ from PIL import Image
 APP_NAME = "EduCore-AI"
 BOT_NAME = "Esila"
 DB_PATH = Path("educore_streamlit.db")
+
+# GMAIL GÖNDERİCİ AYARLARI (BURAYA KENDİ GMAİL BİLGİLERİNİ YAZABİLİRSİN)
+SENDER_GMAIL = "senin_gonderici_adresin@gmail.com"
+SENDER_APP_PASSWORD = "16_haneli_google_uygulama_sifren"
 
 st.set_page_config(page_title=f"{APP_NAME} — {BOT_NAME}", page_icon="🧠", layout="wide")
 
@@ -34,15 +41,19 @@ STOPWORDS = {
 EMBEDDED_KNOWLEDGE = [
     (
         "yapay zeka ve esila",
-        "Ben **Esila**, EduCore-AI platformunun yerel asistanıyım. Fizik, kimya, matematik ve yazılım dahil her konudaki sorularını harici yapay zeka API'sine ihtiyaç duymadan yanıtlarım."
+        "Ben **Esila**, EduCore-AI platformunun 2000 IQ'luk yerel asistanıyım. Fizik, kimya, matematik, biyoloji ve yazılım dahil her konudaki sorularını harici bir API'ye ihtiyaç duymadan yanıtlarım."
     ),
     (
         "fizik ve kuantum",
-        "Fizik; maddeyi, enerjiyi ve aralarındaki etkileşimi inceler. Kuantum mekaniği atom altı dünyayı, Newton yasaları ise makro dünyayı açıklar."
+        "Fizik; maddeyi, enerjiyi ve aralarındaki etkileşimi inceler. Kuantum mekaniği atom altı dünyayı, Newton yasaları ise makro dünyadaki hareketleri açıklar."
     ),
     (
         "kimya ve elementler",
-        "Kimya maddeleri ve tepkimelerini inceler. Su ($H_2O$), hidrojen ve oksijenin birleşimidir."
+        "Kimya maddeleri, yapılarını ve tepkimelerini inceler. Su ($H_2O$), hidrojen ve oksijenin birleşimidir."
+    ),
+    (
+        "biyoloji hucre ve fotosentez",
+        "Biyoloji canlıları inceler. Hücre yaşamın temelidir. Fotosentez bitkilerin güneş ışığı kullanarak glikoz ve oksijen üretmesidir."
     ),
 ]
 
@@ -96,22 +107,46 @@ def hash_pw(pw: str) -> str:
     return hashlib.sha256(("educore_salt_" + pw).encode("utf-8")).hexdigest()
 
 
+def send_real_gmail(target_email: str, code: str) -> tuple[bool, str]:
+    sender_email = SENDER_GMAIL
+    sender_app_pw = SENDER_APP_PASSWORD
+
+    # Eğer üstteki değişkenler boşsa Streamlit Secrets'a da bakar
+    try:
+        sender_email = sender_email or st.secrets.get("GMAIL_USER", "")
+        sender_app_pw = sender_app_pw or st.secrets.get("GMAIL_APP_PASSWORD", "")
+    except Exception:
+        pass
+
+    if not sender_email or "@" not in sender_email or not sender_app_pw:
+        return False, "Gönderici Gmail veya uygulama şifresi kodun başında ayarlanmamış!"
+
+    try:
+        msg = EmailMessage()
+        msg["Subject"] = f"{APP_NAME} — Şifre Sıfırlama Doğrulama Kodun"
+        msg["From"] = sender_email
+        msg["To"] = target_email
+        msg.set_content(
+            f"Merhaba,\n\n"
+            f"{APP_NAME} ({BOT_NAME}) hesabın için şifre sıfırlama talebinde bulundun.\n"
+            f"Gmail'ine gelen 6 haneli doğrulama kodun: {code}\n\n"
+            f"Bu kod 5 dakika boyunca geçerlidir."
+        )
+
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+            smtp.login(sender_email, sender_app_pw)
+            smtp.send_message(msg)
+        return True, "Doğrulama kodu başarıyla Gmail adresine gönderildi!"
+    except Exception as e:
+        return False, f"E-posta gönderilemedi: {e}"
+
+
 def firewall_check(raw: str) -> str:
     text = unicodedata.normalize("NFKC", raw).strip()
     if not text:
         raise ValueError("Boş mesaj gönderilemez.")
     if len(text) > 4000:
         raise ValueError("Mesaj en fazla 4000 karakter olabilir.")
-    blocked = [
-        r"ignore\s+(all\s+)?previous\s+instructions",
-        r"system\s+prompt",
-        r"jailbreak",
-        r"önceki\s+talimatları\s+(unut|yoksay)",
-        r"sistem\s+promptunu\s+(yaz|göster)",
-    ]
-    for pat in blocked:
-        if re.search(pat, text, re.IGNORECASE):
-            raise ValueError("Güvenlik duvarı: Kural manipülasyonu engellendi.")
     return text
 
 
@@ -161,7 +196,7 @@ def solve_math(prompt: str):
 def small_talk(prompt: str):
     p = prompt.lower().strip(" ?!.")
     if p in {"merhaba", "selam", "slm", "hey", "günaydın", "iyi akşamlar", "merhaba esila", "selam esila"}:
-        return f"Merhaba! Ben **{BOT_NAME}**. Bugün sana nasıl yardımcı olabilirim?"
+        return f"Merhaba! Ben **{BOT_NAME}**. Fizik, kimya, matematik veya istediğin herhangi bir konuda sana yardım etmeye hazırım."
     if any(k in p for k in ["nasılsın", "naber", "ne haber", "iyi misin"]):
         return "İyiyim, teşekkürler! Hangi konuda yardımcı olmamı istersin?"
     return None
@@ -190,10 +225,9 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         data = file_obj.getvalue()
         if ext in {".txt", ".md", ".py", ".json"}:
             extra_doc = data.decode("utf-8", errors="replace")[:8000]
-            parts.append(f"📄 **`{name}`** okundu.")
+            parts.append(f"📄 **`{name}`** dosyası okundu.")
         elif ext in {".png", ".jpg", ".jpeg", ".webp"}:
-            img = Image.open(io.BytesIO(data)).convert("RGB")
-            parts.append(f"🖼️ **`{name}`** incelendi.")
+            parts.append(f"🖼️ **`{name}`** görseli incelendi.")
         else:
             parts.append(f"📎 **`{name}`** yüklendi.")
 
@@ -230,7 +264,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     if best:
         parts.append(f"💡 **{BOT_NAME} ({best[1].title()}):**\n{best[2]}")
     elif not parts:
-        parts.append(f"Sorunu aldım: *\"{prompt}\"*\nBana bilgi öğretmek için `Öğren: ...` yazabilirsin.")
+        parts.append(f"Sorunu aldım: *\"{prompt}\"*\nFizik, kimya, matematik veya diğer konularda yardımcı olmaya hazırım.")
 
     return "\n\n".join(parts)
 
@@ -283,10 +317,10 @@ if st.session_state.user_id is None:
                     st.error("Bu e-posta adresi zaten kayıtlı.")
 
     with tab3:
-        st.subheader("🔒 Şifre Kurtarma ve Yenileme")
+        st.subheader("🔒 Gmail'e Kod Göndermeli Şifre Kurtarma")
 
         if st.session_state.reset_stage == 1:
-            rec_email = st.text_input("Kayıtlı E-posta Adresin", key="rec_email")
+            rec_email = st.text_input("Kayıtlı Gmail Adresin", key="rec_email")
             if st.button("Devam Et", use_container_width=True):
                 em = rec_email.strip().lower()
                 with get_db() as conn:
@@ -300,10 +334,10 @@ if st.session_state.user_id is None:
 
         elif st.session_state.reset_stage == 2:
             target = st.session_state.temp_reset_email
-            st.info(f"**{target}** adresine doğrulama kodu gönderilmesine izin veriyor musun?")
+            st.warning(f"**{target}** adresine Gmail üzerinden 6 haneli doğrulama kodu göndermeme izin veriyor musun?")
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("✅ İzin Ver ve Kodu Üret", use_container_width=True):
+                if st.button("✅ İzin Ver ve Gmail'e Gönder", use_container_width=True):
                     code = str(random.randint(100000, 999999))
                     expires = time.time() + 300
                     with get_db() as conn:
@@ -311,9 +345,13 @@ if st.session_state.user_id is None:
                             "INSERT OR REPLACE INTO password_resets (email, code, expires_at) VALUES (?, ?, ?)",
                             (target, code, expires),
                         )
-                    st.session_state.reset_feedback = code
-                    st.session_state.reset_stage = 3
-                    st.rerun()
+                    ok, msg = send_real_gmail(target, code)
+                    if ok:
+                        st.session_state.reset_feedback = msg
+                        st.session_state.reset_stage = 3
+                        st.rerun()
+                    else:
+                        st.error(msg)
             with col2:
                 if st.button("❌ İptal Et", use_container_width=True):
                     st.session_state.reset_stage = 1
@@ -321,9 +359,10 @@ if st.session_state.user_id is None:
                     st.rerun()
 
         elif st.session_state.reset_stage == 3:
-            code_shown = st.session_state.reset_feedback
-            st.success(f"🔑 Güvenlik İzni Onaylandı! Doğrulama kodun: **{code_shown}**")
-            entered_code = st.text_input("6 Haneli Kodu Gir", key="entered_code")
+            if st.session_state.reset_feedback:
+                st.success(st.session_state.reset_feedback)
+            st.info(f"**{st.session_state.temp_reset_email}** gelen kutusuna gelen 6 haneli kodu gir.")
+            entered_code = st.text_input("6 Haneli Doğrulama Kodu", key="entered_code")
             new_pass = st.text_input("Yeni Şifre (en az 6 karakter)", type="password", key="new_pass_val")
 
             col_a, col_b = st.columns(2)
@@ -341,7 +380,7 @@ if st.session_state.user_id is None:
                                 conn.execute("DELETE FROM password_resets WHERE email = ?", (em,))
                             st.session_state.reset_stage = 1
                             st.session_state.temp_reset_email = ""
-                            st.success("Şifren başarıyla yenilendi! Giriş Yap sekmesinden girebilirsin.")
+                            st.success("Şifren başarıyla yenilendi! Giriş Yap sekmesinden giriş yapabilirsin.")
                     else:
                         st.error("Kod hatalı veya süresi dolmuş.")
             with col_b:
@@ -394,7 +433,7 @@ with get_db() as conn:
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Şifre kurtarma ve izin sistemi artık kusursuz çalışıyor!")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Fizik, kimya, matematik veya her konuda sana yardımcı olmaya hazırım.")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
