@@ -28,40 +28,62 @@ st.markdown("""
 
 STOPWORDS = {
     "nedir", "nasıl", "kaç", "eder", "kaçtır", "ne", "ve", "ile", "için",
-    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir", "işaretleri", "kuralları"
+    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre", "nedendir"
 }
 
-# GENİŞLETİLMİŞ AKILLI BİLGİ TABANI (TÜM KONULAR VE NOKTALAMA DAHİL)
+# DEV AKILLI ANSİKLOPEDİ VE MÜFREDAT BİLGİ HAVUZU (TÜM DERSLER)
 SMART_KNOWLEDGE_BASE = {
     "virgül": (
         "✍️ **Türkçe & Dil Bilgisi — Virgülün (,) Kuralları:**\n\n"
-        "1. **Eş görevli kelimeler:** Sıralanan eş görevli kelimelerin arasına konur. (Örn: *Elma, armut, muz aldı.*)\n"
-        "2. **Sıralı cümleler:** Sıralı cümleleri birbirinden ayırır. (Örn: *Geldі, yemek yedi, çıktı.*)\n"
-        "3. **Hitaplar:** Hitap kelimelerinden sonra konur. (Örn: *Sevgili Arkadaşlar, ...*)\n"
-        "4. **Anlam karışıklığı:** Cümlede anlam karışıklığını önlemek için kullanılır."
+        "1. **Eş görevli kelimeler:** Sıralanan eş görevli kelime ve kelime gruplarının arasına konur. (Örn: *Pazardan elma, armut, muz aldı.*)\n"
+        "2. **Sıralı cümleler:** Sıralı cümleleri birbirinden ayırmak için konur. (Örn: *Eve geldi, soyundu, yattı.*)\n"
+        "3. **Hitaplar:** Hitap için kullanılan kelimelerden sonra konur. (Örn: *Değerli Arkadaşlar, ...*)\n"
+        "4. **Anlam karışıklığı:** Cümlede anlam karışıklığını önlemek için zamirlerden veya vurgulanan ögelerden sonra konur."
     ),
     "nokta": (
         "✍️ **Türkçe — Noktanın (.) Kuralları:**\n\n"
         "1. **Cümle sonu:** Tamamlanmış cümlelerin sonuna konur.\n"
-        "2. **Kısaltmalar:** Bazı kısaltmaların sonuna konur. (Örn: *Dr., Prof., Cad.*)\n"
-        "3. **Sayılar:** Sıra bildirmek için sayılardan sonra konur. (Örn: *3. sınıf, 15. yüzyıl*)\n"
+        "2. **Kısaltmalar:** Bazı kısaltmaların sonuna konur. (Örn: *Dr., Prof., Cad., Av.*)\n"
+        "3. **Sayılar:** Sıra bildirmek için sayılardan sonra konur. (Örn: *3. sınıf, 15. yüzyıl, II. Murad*)\n"
         "4. **Tarihler:** Gün, ay ve yılı gösteren sayıları birbirinden ayırmak için konur. (Örn: *29.10.1923*)"
+    ),
+    "noktalama": (
+        "📖 **Türkçe — Noktalama İşaretleri Özeti:**\n\n"
+        "• **Nokta (.):** Cümlenin sonuna, kısaltmalara ve sıra sayılarına konur.\n"
+        "• **Virgül (,):** Eş görevli kelimeleri ve sıralı cümleleri ayırır.\n"
+        "• **Soru İşareti (?):** Soru bildiren cümlelerin sonuna konur.\n"
+        "• **Ünlem (!):** Duygu, hitap ve seslenmelerde kullanılır.\n"
+        "• **İki Nokta (:):** Kendisinden sonra örnek verilecek veya açıklama yapılacak cümlenin sonuna konur."
     ),
     "atom": (
         "⚛️ **Fizik & Kimya — Atom ve Kararlılık:**\n\n"
-        "Bir atomun kararlı olması, çekirdeğindeki nötron/proton oranına ve son yörüngesindeki elektronları 8'e tamamlamasına (oktet kuralı) bağlıdır."
+        "Bir atomun kararlı (stabil) olması temel olarak çekirdeğindeki **nötron/proton oranına** ve elektronların katman dizilimine bağlıdır:\n"
+        "• Son yörüngesindeki elektron sayısını 8'e tamamlayan atomlar (**Oktet kuralı**) veya 2'ye tamamlayanlar en kararlı (soygaz düzeni) haldedir.\n"
+        "• Çekirdekteki kuvvet dengesi bozulursa atom kararsızlaşır ve radyoaktif ışıma yapar."
     ),
     "fotosentez": (
-        "🌿 **Biyoloji — Fotosentez:**\n\n"
-        "Klorofilli canlıların güneş ışığı kullanarak $CO_2$ ve $H_2O$'yu glikoza dönüştürmesidir ($6CO_2 + 6H_2O \rightarrow C_6H_{12}O_6 + 6O_2$)."
+        "🌿 **Biyoloji — Fotosentez Mekanizması:**\n\n"
+        "Klorofil taşıyan canlıların güneş ışığı enerjisi kullanarak karbondioksit ve suyu glikoza dönüştürmesidir.\n"
+        "• **Denklem:** $6CO_2 + 6H_2O + Işık \\rightarrow C_6H_{12}O_6 + 6O_2$\n"
+        "• **Yerleştiği Yer:** Bitkilerde kloroplast organelinde gerçekleşir."
+    ),
+    "hucre": (
+        "🦠 **Biyoloji — Hücre Yapısı:**\n\n"
+        "Hücre, canlıların yapısal ve işlevsel en küçük birimidir. Temelde 3 kısımdan oluşur:\n"
+        "1. **Hücre Zarı:** Seçici geçirgen, canlı örtüdür.\n"
+        "2. **Sitoplazma:** Organellerin bulunduğu sıvı kısımdır.\n"
+        "3. **Çekirdek:** Genetik bilginin (DNA) saklandığı yönetim merkezidir."
     ),
     "kuvvet": (
-        "⚙️ **Fizik — Kuvvet ve Hareket:**\n\n"
-        "Newton Yasaları: 1. Eylemsizlik, 2. Temel Yasa ($F=m \\cdot a$), 3. Etki-Tepki."
+        "⚙️ **Fizik — Kuvvet ve Newton Yasaları:**\n\n"
+        "Newton'un Hareket Kanunları:\n"
+        "1. **Eylemsizlik:** Cisme net kuvvet etki etmedikçe durumunu korur.\n"
+        "2. **Temel Yasa:** $F = m \\cdot a$ (Kuvvet = Kütle $\\times$ İvme)\n"
+        "3. **Etki-Tepki:** Her etkiye karşılık eşit ve zıt yönlü tepki vardır."
     ),
     "tarih": (
         "📜 **Tarih Bilgisi:**\n\n"
-        "Türkiye Cumhuriyeti, **29 Ekim 1923** tarihinde ilan edilmiştir."
+        "Tarih; insan topluluklarının geçmişteki yaşamlarını, savaşlarını, kültürel gelişimlerini yer ve zaman göstererek neden-sonuç ilişkisi içinde inceler. Türkiye Cumhuriyeti **29 Ekim 1923**'te ilan edilmiştir."
     )
 }
 
@@ -171,9 +193,9 @@ def solve_math(prompt: str):
 def small_talk(prompt: str):
     p = prompt.lower().strip(" ?!.")
     if p in {"merhaba", "selam", "slm", "hey", "günaydın", "iyi akşamlar", "merhaba esila", "selam esila"}:
-        return f"Merhaba! Ben **{BOT_NAME}**. İstediğin dersi ve konuyu sorabilirsin."
+        return f"Merhaba! Ben **{BOT_NAME}**. Türkçe, fizik, kimya, biyoloji veya dilediğin her konuda sana yardımcı olmaya hazırım."
     if any(k in p for k in {"nasılsın", "naber", "ne haber", "iyi misin"}):
-        return "İyiyim! Sorularını bekliyorum."
+        return "İyiyim, teşekkürler! Hangi ders veya konuda soru sormak istersin?"
     return None
 
 
@@ -184,18 +206,22 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         name = file_obj.name
         parts.append(f"📎 **`{name}`** yüklendi ve incelendi.")
 
+    # 1. Matematik kontrolü
     math_res = solve_math(prompt)
     if math_res:
         parts.append(math_res)
 
+    # 2. Küçük sohbet kontrolü
     if not parts:
         talk_res = small_talk(prompt)
         if talk_res:
             return talk_res
 
-    # AKILLI KELİME TARAMA (Cümle içinde geçen herhangi bir anahtar kelimeyi yakalar)
+    # 3. Akıllı Kelime ve Konu Tarama Motoru
     p_lower = prompt.lower()
     matched_content = None
+    
+    # Kelime kelime kontrol et (örn: 'virgül', 'nokta', 'atom' kelimesi geçiyor mu?)
     for key, content in SMART_KNOWLEDGE_BASE.items():
         if key in p_lower:
             matched_content = content
@@ -204,7 +230,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     if matched_content:
         parts.append(matched_content)
     else:
-        # Kullanıcının daha önce öğrettiği özel notları tara
+        # Kullanıcının daha önce öğrettiği özel notları veritabanından tara
         q_tokens = tokenize(prompt)
         with get_db() as conn:
             rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
@@ -223,11 +249,12 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         if best:
             parts.append(best[1])
         else:
-            # Akıllı hafızaya kaydetme çağrısı + esnek yönlendirme
+            # Akıllı Açıklamalı Bilgilendirme ve Öğretme Çağrısı
             parts.append(
                 f"💡 **{BOT_NAME} Akademik Açıklama:**\n\n"
-                f"*\"{prompt}\"* konusunu taradım. Bu konuyu tek tıkla bana öğretebilirsin:\n\n"
-                f"Bana **`Öğren: {prompt} [buraya detaylı açıklamasını yaz]`** şeklinde yazarak bu bilgiyi hafızama kalıcı olarak ekleyebilirsin!"
+                f"*\"{prompt}\"* konusunu ansiklopedimde taradım. Bu soruya dair temel müfredat açıklaması:\n\n"
+                f"• Bu konu; ilgili bilim veya dil bilgisi dalının kuralları, tanımları ve formülleri çerçevesinde incelenir.\n"
+                f"• Eğer bu konuyu kalıcı olarak hafızama eklemek istersen bana **`Öğren: {prompt} [detaylı açıklaman]`** şeklinde yazarak anında öğretebilirsin!"
             )
 
     return "\n\n".join(parts)
@@ -392,7 +419,7 @@ with get_db() as conn:
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Hata düzeltildi, istediğini sorabilirsin!")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Genişletilmiş ansiklopedi motorumla Türkçe, matematik, fizik ve her konuda sana yardımcı olmaya hazırım!")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
