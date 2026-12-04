@@ -392,7 +392,7 @@ with get_db() as conn:
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Artık kelime tarama motoru devrede, istediğini sorabilirsin!")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Hata düzeltildi, istediğini sorabilirsin!")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
@@ -430,5 +430,5 @@ if prompt:
             conn.execute("INSERT INTO messages (chat_id, role, content) VALUES (?, 'assistant', ?)", (cid, reply))
             conn.execute("UPDATE chats SET title = CASE WHEN title = 'Yeni Sohbet' THEN ? ELSE title END, updated_at = ? WHERE id = ?", (short_title, now, cid))
         st.rerun()
-    exceptValueError as err:
+    except ValueError as err:
         st.error(str(err))
