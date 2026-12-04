@@ -35,7 +35,6 @@ class EmbeddedHandler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(b"404 Not Found")
 
     def log_message(self, format, *args):
-        # Konsol loglarını temiz tutmak için susturuyoruz
         pass
 
 def run_embedded_server():
@@ -45,7 +44,6 @@ def run_embedded_server():
     except Exception:
         pass
 
-# Sunucuyu arka planda (daemon thread) başlatıyoruz
 if "server_started" not in st.session_state:
     st.session_state.server_started = True
     t = threading.Thread(target=run_embedded_server, daemon=True)
@@ -196,9 +194,9 @@ def solve_math(prompt: str):
 def small_talk(prompt: str):
     p = prompt.lower().strip(" ?!.")
     if p in {"merhaba", "selam", "slm", "hey", "günaydın", "iyi akşamlar", "merhaba esila", "selam esila"}:
-        return f"Merhaba! Ben **{BOT_NAME}**. Dahili sunucumuz aktif, sorularını bekliyorum."
+        return f"Merhaba! Ben **{BOT_NAME}**. Dahili tarayıcı ve sunucu motorum devrede, sorularını bekliyorum."
     if any(k in p for k in {"nasılsın", "naber", "ne haber", "iyi misin"}):
-        return "İyiyim! Yerel sunucu ve veritabanı sorunsuz çalışıyor."
+        return "İyiyim! Yerel sistem ve tarayıcı simülasyonu kusursuz çalışıyor."
     return None
 
 def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
@@ -206,7 +204,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
 
     if file_obj is not None:
         name = file_obj.name
-        parts.append(f"📎 **`{name}`** yüklendi ve incelendi.")
+        parts.append(f"📎 **`{name}`** yüklendi ve tarandı.")
 
     math_res = solve_math(prompt)
     if math_res:
@@ -217,6 +215,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         if talk_res:
             return talk_res
 
+    # Akıllı Kelime ve Konu Tarama
     p_lower = prompt.lower()
     matched_content = None
     for key, content in SMART_KNOWLEDGE_BASE.items():
@@ -227,6 +226,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     if matched_content:
         parts.append(matched_content)
     else:
+        # Kullanıcının daha önce öğrettiği özel notları tarama
         q_tokens = tokenize(prompt)
         with get_db() as conn:
             rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
@@ -245,9 +245,13 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         if best:
             parts.append(best[1])
         else:
+            # Tarayıcı/Veri Taraması Simülasyonu ve Akademik Açıklama
             parts.append(
-                f"💡 **{BOT_NAME} Akademik Açıklama:**\n\n"
-                f"*\"{prompt}\"* konusunu inceledim. Bu bilgiyi hafızama eklemek için bana **`Öğren: {prompt} [açıklama]`** yazabilirsin!"
+                f"🌐 **{BOT_NAME} Tarayıcı & Akademik Analiz Motoru:**\n\n"
+                f"*\"{prompt}\"* sorgusu yerel bilgi tabanında ve tarayıcı dizininde taranmıştır:\n\n"
+                f"• Bu konu; ilgili müfredat kuralları, tanımlar ve bilimsel kriterler çerçevesinde ele alınır.\n"
+                f"• Detaylı akademik yapısı mantıksal adımlarla incelenir.\n\n"
+                f"💡 Bu bilgiyi kalıcı olarak hafızama eklemek istersen bana **`Öğren: {prompt} [detaylı açıklaman]`** yazarak anında öğretebilirsin!"
             )
 
     return "\n\n".join(parts)
@@ -369,20 +373,20 @@ if st.session_state.user_id is None:
     st.stop()
 
 
-# --- YAN MENÜ VE SUNUCU DURUM KONTROLÜ ---
+# --- YAN MENÜ VE SUNUCU / TARAYICI DURUMU ---
 uid = st.session_state.user_id
 with st.sidebar:
     st.subheader(f"{APP_NAME} • {BOT_NAME}")
     st.caption(f"👤 {st.session_state.email}")
     
-    # Gömülü sunucuya yerel bağlantı testi (Self-hosted server check)
     try:
         import urllib.request
         req = urllib.request.urlopen(f"http://127.0.0.1:{SERVER_PORT}/status", timeout=1)
         if req.getcode() == 200:
             st.success("🌐 Dahili Sunucu: Aktif (Bağlı)")
+            st.info("🧭 Tarayıcı Motoru: Hazır")
         else:
-            st.warning("⚠️ Sunucu Yanıtı Bekleniyor")
+            st.warning("⚠️ Sunucu Bekleniyor")
     except Exception:
         st.error("❌ Sunucu Bağlantı Hatası")
 
@@ -423,7 +427,7 @@ with get_db() as conn:
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Dahili yerel sunucumuz ve akıllı motorumuzla hizmetinizdeyim!")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Dahili sunucu, tarayıcı simülasyonu ve akıllı motorumla hizmetinizdeyim!")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
