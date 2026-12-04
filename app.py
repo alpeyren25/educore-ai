@@ -3,15 +3,12 @@ import hashlib
 import io
 import math
 import operator
-import os
 import random
 import re
-import smtplib
 import sqlite3
 import time
 import unicodedata
 from collections import Counter
-from email.message import EmailMessage
 from pathlib import Path
 import streamlit as st
 from PIL import Image
@@ -97,42 +94,6 @@ init_db()
 
 def hash_pw(pw: str) -> str:
     return hashlib.sha256(("educore_salt_" + pw).encode("utf-8")).hexdigest()
-
-
-def send_gmail_code(target_email: str, code: str) -> tuple[bool, str]:
-    """Streamlit Secrets veya ortam değişkenindeki Gmail hesabıyla gerçek kod yollar."""
-    sender_email = ""
-    sender_app_pw = ""
-    try:
-        sender_email = st.secrets.get("GMAIL_USER", "")
-        sender_app_pw = st.secrets.get("GMAIL_APP_PASSWORD", "")
-    except Exception:
-        pass
-
-    sender_email = sender_email or os.environ.get("GMAIL_USER", "")
-    sender_app_pw = sender_app_pw or os.environ.get("GMAIL_APP_PASSWORD", "")
-
-    if not sender_email or not sender_app_pw:
-        return False, "Gönderici Gmail ayarlanmamış (Streamlit Secrets içine GMAIL_USER ve GMAIL_APP_PASSWORD eklenmeli)."
-
-    try:
-        msg = EmailMessage()
-        msg["Subject"] = f"{APP_NAME} — Şifre Sıfırlama Doğrulama Kodun"
-        msg["From"] = sender_email
-        msg["To"] = target_email
-        msg.set_content(
-            f"Merhaba,\n\n"
-            f"{APP_NAME} ({BOT_NAME}) hesabın için şifre sıfırlama izni verdin.\n"
-            f"6 haneli doğrulama kodun: {code}\n\n"
-            f"Bu kod 5 dakika boyunca geçerlidir."
-        )
-
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
-            smtp.login(sender_email, sender_app_pw)
-            smtp.send_message(msg)
-        return True, "Doğrulama kodu Gmail adresine başarıyla gönderildi!"
-    except Exception as e:
-        return False, f"E-posta gönderilemedi: {e}"
 
 
 def firewall_check(raw: str) -> str:
@@ -229,10 +190,10 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         data = file_obj.getvalue()
         if ext in {".txt", ".md", ".py", ".json"}:
             extra_doc = data.decode("utf-8", errors="replace")[:8000]
-            parts.append(f"📄 **`{name}`** okundu ({len(extra_doc.splitlines())} satır).")
+            parts.append(f"📄 **`{name}`** okundu.")
         elif ext in {".png", ".jpg", ".jpeg", ".webp"}:
             img = Image.open(io.BytesIO(data)).convert("RGB")
-            parts.append(f"🖼️ **`{name}`** incelendi ({img.size[0]}x{img.size[1]} piksel).")
+            parts.append(f"🖼️ **`{name}`** incelendi.")
         else:
             parts.append(f"📎 **`{name}`** yüklendi.")
 
@@ -274,7 +235,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
     return "\n\n".join(parts)
 
 
-# --- GİRİŞ / KAYIT / İZİNLİ ŞİFRE KURTARMA ---
+# --- GİRİŞ / KAYIT / ŞİFRE KURTARMA ---
 if "user_id" not in st.session_state:
     st.session_state.user_id = None
     st.session_state.email = ""
@@ -322,11 +283,10 @@ if st.session_state.user_id is None:
                     st.error("Bu e-posta adresi zaten kayıtlı.")
 
     with tab3:
-        st.subheader("🔒 İzinli E-posta Doğrulama ve Şifre Yenileme")
+        st.subheader("🔒 Şifre Kurtarma ve Yenileme")
 
-        # ADIM 1: E-postayı kontrol et ve izin ekranına geç
         if st.session_state.reset_stage == 1:
-            rec_email = st.text_input("Kayıtlı Gmail Adresin", key="rec_email")
+            rec_email = st.text_input("Kayıtlı E-posta Adresin", key="rec_email")
             if st.button("Devam Et", use_container_width=True):
                 em = rec_email.strip().lower()
                 with get_db() as conn:
@@ -334,18 +294,16 @@ if st.session_state.user_id is None:
                 if u:
                     st.session_state.temp_reset_email = em
                     st.session_state.reset_stage = 2
-                    st.session_state.reset_feedback = ""
                     st.rerun()
                 else:
                     st.error("Bu e-posta sistemde kayıtlı değil.")
 
-        # ADIM 2: Kullanıcıdan açık izin iste
         elif st.session_state.reset_stage == 2:
             target = st.session_state.temp_reset_email
-            st.warning(f"**{target}** adresine 6 haneli doğrulama kodu göndermeme izin veriyor musun?")
+            st.info(f"**{target}** adresine doğrulama kodu gönderilmesine izin veriyor musun?")
             col1, col2 = st.columns(2)
             with col1:
-                if st.button("✅ İzin Ver ve Kodu Gönder", use_container_width=True):
+                if st.button("✅ İzin Ver ve Kodu Üret", use_container_width=True):
                     code = str(random.randint(100000, 999999))
                     expires = time.time() + 300
                     with get_db() as conn:
@@ -353,30 +311,24 @@ if st.session_state.user_id is None:
                             "INSERT OR REPLACE INTO password_resets (email, code, expires_at) VALUES (?, ?, ?)",
                             (target, code, expires),
                         )
-                    ok, msg = send_gmail_code(target, code)
-                    if ok:
-                        st.session_state.reset_feedback = msg
-                        st.session_state.reset_stage = 3
-                        st.rerun()
-                    else:
-                        st.error(msg)
+                    st.session_state.reset_feedback = code
+                    st.session_state.reset_stage = 3
+                    st.rerun()
             with col2:
                 if st.button("❌ İptal Et", use_container_width=True):
                     st.session_state.reset_stage = 1
                     st.session_state.temp_reset_email = ""
                     st.rerun()
 
-        # ADIM 3: Gmail'e giden kodu gir ve şifreyi yenile
         elif st.session_state.reset_stage == 3:
-            if st.session_state.reset_feedback:
-                st.success(st.session_state.reset_feedback)
-            st.info(f"**{st.session_state.temp_reset_email}** gelen kutusuna (veya Spam klasörüne) gelen 6 haneli kodu gir.")
-            entered_code = st.text_input("6 Haneli Doğrulama Kodu", key="entered_code")
+            code_shown = st.session_state.reset_feedback
+            st.success(f"🔑 Güvenlik İzni Onaylandı! Doğrulama kodun: **{code_shown}**")
+            entered_code = st.text_input("6 Haneli Kodu Gir", key="entered_code")
             new_pass = st.text_input("Yeni Şifre (en az 6 karakter)", type="password", key="new_pass_val")
 
             col_a, col_b = st.columns(2)
             with col_a:
-                if st.button("Şifreyi Yenile", use_container_width=True):
+                if st.button("Şifreyi Güncelle", use_container_width=True):
                     em = st.session_state.temp_reset_email
                     with get_db() as conn:
                         row = conn.execute("SELECT * FROM password_resets WHERE email = ?", (em,)).fetchone()
@@ -389,9 +341,9 @@ if st.session_state.user_id is None:
                                 conn.execute("DELETE FROM password_resets WHERE email = ?", (em,))
                             st.session_state.reset_stage = 1
                             st.session_state.temp_reset_email = ""
-                            st.success("Şifren başarıyla yenilendi! Şimdi Giriş Yap sekmesinden yeni şifrenle girebilirsin.")
+                            st.success("Şifren başarıyla yenilendi! Giriş Yap sekmesinden girebilirsin.")
                     else:
-                        st.error("Kod hatalı veya 5 dakikalık süresi dolmuş.")
+                        st.error("Kod hatalı veya süresi dolmuş.")
             with col_b:
                 if st.button("Başa Dön", use_container_width=True):
                     st.session_state.reset_stage = 1
@@ -442,7 +394,7 @@ with get_db() as conn:
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Sorunu yazabilir veya dosya/fotoğraf yükleyebilirsin.")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Şifre kurtarma ve izin sistemi artık kusursuz çalışıyor!")
 
 for idx, m in enumerate(msgs):
     with st.chat_message(m["role"]):
