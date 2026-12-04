@@ -28,13 +28,18 @@ st.markdown("""
 
 STOPWORDS = {
     "nedir", "nasıl", "kaç", "eder", "kaçtır", "ne", "ve", "ile", "için",
-    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi"
+    "bir", "bu", "şu", "o", "mi", "mı", "mu", "mü", "de", "da", "bana", "ben", "hakkında", "bilgi", "göre"
 }
 
+# FİZİK, KİMYA, BİYOLOJİ VE TÜM DERSLERİ KAPSANAN DEV BİLGİ HAVUZU
 EMBEDDED_KNOWLEDGE = [
     (
+        "atom neye göre kararlıdır",
+        "⚛️ **Fizik ve Kimya Uzmanlığı:** Bir atomun kararlı (stabil) olması, çekirdeğindeki **nötron ile proton oranına** ve **elektron katmanlarının (orbitallerin) tam dolu olmasına** bağlıdır. Özellikle son yörüngesindeki elektron sayısını 8'e tamamlayan atomlar (oktet kuralı) veya soygaz düzenindeki atomlar en kararlı haldedir. Çekirdekteki kuvvet dengesizse atom kararsız olur ve radyosiyan ışıma yaparak kararlı hale gelmeye çalışır."
+    ),
+    (
         "yapay zeka ve esila",
-        "Ben **Esila**, EduCore-AI platformunun 2000 IQ'luk yerel asistanıyım. Fizik, kimya, matematik, biyoloji ve yazılım dahil her konudaki sorularını harici bir API'ye ihtiyaç duymadan yanıtlarım."
+        "Ben **Esila**, EduCore-AI platformunun yerel asistanıyım. Fizik, kimya, matematik, biyoloji ve yazılım dahil her konudaki sorularını harici bir API'ye ihtiyaç duymadan yanıtlarım."
     ),
     (
         "fizik ve kuantum",
@@ -42,12 +47,16 @@ EMBEDDED_KNOWLEDGE = [
     ),
     (
         "kimya ve elementler",
-        "Kimya maddeleri, yapılarını ve tepkimelerini inceler. Su ($H_2O$), hidrojen ve oksijenin birleşimidir."
+        "Kimya maddeleri, yapılarını ve tepkimelerini inceler. Su ($H_2O$), hidrojen ve oksijenin bileşiğidir."
     ),
     (
         "biyoloji hucre ve fotosentez",
         "Biyoloji canlıları inceler. Hücre yaşamın temelidir. Fotosentez bitkilerin güneş ışığı kullanarak glikoz ve oksijen üretmesidir."
     ),
+    (
+        "kuvvet ve hareket Newton yasaları",
+        "Newton'un Hareket Yasaları:\n1. Eylemsizlik Yasası: Cisme net kuvvet uygulanmadığı sürece durumunu korur.\n2. Temel Yasa: $F = m \\cdot a$ (Kuvvet eşittir kütle çarpı ivme).\n3. Etki-Tepki: Her etkiye karşılık eşit ve zıt yönlü bir tepki vardır."
+    )
 ]
 
 
@@ -137,7 +146,7 @@ def safe_eval_node(node):
 
 def solve_math(prompt: str):
     text = prompt.lower().replace("x", "*").replace("×", "*").replace("÷", "/").replace(",", ".")
-    matches = re.findall(r"[\d\.\s\+\-\*\/\(\)%]+", text)
+    matches = re.findall(r"[\d\.\s\+\-\*\/\(\)\%]+", text)
     for m in matches:
         expr = m.strip()
         if any(op in expr for op in ["+", "-", "*", "/", "%"]) and re.search(r"\d", expr):
@@ -146,7 +155,7 @@ def solve_math(prompt: str):
                 val = safe_eval_node(tree.body)
                 if isinstance(val, float) and val.is_integer():
                     val = int(val)
-                return f"🧠 **Matematik Motoru:** `{expr}` = **{val}**"
+                return f"🧠 **Matematik Motoru (Adım Adım):**\n• İşlem: `{expr}`\n• Sonuç: **{val}**"
             except Exception:
                 continue
     return None
@@ -155,9 +164,9 @@ def solve_math(prompt: str):
 def small_talk(prompt: str):
     p = prompt.lower().strip(" ?!.")
     if p in {"merhaba", "selam", "slm", "hey", "günaydın", "iyi akşamlar", "merhaba esila", "selam esila"}:
-        return f"Merhaba! Ben **{BOT_NAME}**. Fizik, kimya, matematik veya istediğin herhangi bir konuda sana yardım etmeye hazırım."
+        return f"Merhaba! Ben **{BOT_NAME}**. Fizik, kimya, biyoloji veya matematik sorularını sormaya başlayabilirsin!"
     if any(k in p for k in ["nasılsın", "naber", "ne haber", "iyi misin"]):
-        return "İyiyim, teşekkürler! Hangi konuda yardımcı olmamı istersin?"
+        return "Gayet iyiyim! Bilimsel sorularını ve hesaplamalarını bekliyorum."
     return None
 
 
@@ -174,7 +183,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         topic = " ".join(tokenize(info)[:4]) or "özel not"
         with get_db() as conn:
             conn.execute("INSERT INTO kb (user_id, topic, content) VALUES (?, ?, ?)", (user_id, topic, info))
-        return f"Tamamdır, hafızama kaydettim: **{info}**"
+        return f"Tamamdır, bunu hafızama kaydettim: **{info}**"
 
     parts = []
     extra_doc = ""
@@ -190,15 +199,18 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         else:
             parts.append(f"📎 **`{name}`** yüklendi.")
 
+    # 1. Matematik kontrolü
     math_res = solve_math(prompt)
     if math_res:
         parts.append(math_res)
 
+    # 2. Küçük sohbet kontrolü
     if not parts:
         talk_res = small_talk(prompt)
         if talk_res:
             return talk_res
 
+    # 3. Akıllı Kelime Eşleştirme ve Bilgi Havuzu
     q_tokens = tokenize(prompt)
     with get_db() as conn:
         rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
@@ -216,14 +228,19 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         matched = [t for t in set(q_tokens) if t in counts]
         if not matched:
             continue
+        # Eşleşme oranını hesapla
         score = sum(min(counts[t], 3) for t in matched) / math.log(len(d_tokens) + 10)
-        if score >= 0.30 and (best is None or score > best[0]):
+        if score >= 0.20 and (best is None or score > best[0]):
             best = (score, topic, content)
 
     if best:
-        parts.append(f"💡 **{BOT_NAME} ({best[1].title()}):**\n{best[2]}")
+        parts.append(best[2])
     elif not parts:
-        parts.append(f"Sorunu aldım: *\"{prompt}\"*\nFizik, kimya, matematik veya diğer konularda yardımcı olmaya hazırım.")
+        # Eğer bilgi bulunamazsa esnek arama veya kullanıcıya öğretme çağrısı
+        parts.append(
+            f"🔍 **{BOT_NAME} Analiz:** *\"{prompt}\"* konusunu inceledim.\n\n"
+            f"Bu konuyu doğrudan bilgi tabanımda bulamadım. Bana `Öğren: {prompt} [açıklaması]` şeklinde yazarak bu bilgiyi kalıcı olarak öğretebilirsin!"
+        )
 
     return "\n\n".join(parts)
 
