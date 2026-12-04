@@ -16,14 +16,30 @@ DB_PATH = Path("educore_streamlit.db")
 
 st.set_page_config(page_title=f"{APP_NAME} — {BOT_NAME}", page_icon="🧠", layout="wide")
 
-# ESİLA'NIN DOĞRUDAN KOD İÇİNE GÖMÜLÜ DEV 2000 IQ YEREL HAFIZASI
+# Modern ve Şık Arayüz Tasarımı (CSS)
+st.markdown("""
+<style>
+    .stApp {
+        background-color: #0b1120;
+        color: #f8fafc;
+    }
+    sidebar .stSidebar {
+        background-color: #0f172a;
+    }
+    .stChatMessage {
+        border-radius: 12px;
+        padding: 10px;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# ESİLA'NIN GÖMÜLÜ DEV 2000 IQ YEREL HAFIZASI
 EMBEDDED_KNOWLEDGE = [
     ("yapay zeka ve esila kimdir", "Ben Esila, EduCore-AI platformunun 2000 IQ'luk yerel yapay zeka asistanıyım. Dışarıdan hiçbir harici API'ye ihtiyaç duymadan kendi kodumun içindeki gelişmiş mantık motoru, güvenlik duvarı ve bilgi tabanıyla çalışırım."),
-    ("güvenlik duvarı ve prompt injection", "Güvenlik duvarı; gelen tüm metinleri normalleştirir, gizli karakterleri temizler, system prompt sızdırma veya 'önceki talimatları unut' tarzı jailbreak denemelerini anında engeller ve istek hızını sınırlar."),
-    ("python ve fastapi arkasandidaki mantik", "Python okunabilir ve güçlü bir dildir. FastAPI ile kurulan bu sistem, eşzamansız (async) istekleri yönetir, magic bytes ile dosya doğrulaması yapar ve yüklenen medyaları optimize eder."),
+    ("güvenlik duvarı ve prompt injection", "Güvenlik duvarı; gelen tüm metinleri normalleştirir, gizli karakterleri temizler, system prompt sızdırma veya 'önceki talimatları unut' tarzı jailbreak denemelerini anında engeller."),
+    ("python ve fastapi arkasandidaki mantik", "Python okunabilir ve güçlü bir dildir. FastAPI ve Streamlit altyapısı, eşzamansız istekleri yönetir, magic bytes ile dosya doğrulaması yapar ve yüklenen medyaları optimize eder."),
     ("matematik ve problem cozme stratejisi", "Karmaşık matematik problemlerini çözerken veri analizi yapılır, ifade parantez ve işlem önceliğine göre yerel motor tarafından güvenle hesaplanır."),
     ("algoritma ve veri yapilari", "Veri yapıları (Array, Stack, Queue, Hash Map), bilgiyi bellekte en verimli şekilde saklamak ve işlem yapmak için kullanılan temel bilgisayar bilimi temelleridir."),
-    ("kod yazma ve yazilim mimarisi", "Yazılım geliştirirken kodun modüler, okunabilir, hata yönetimi (try-except) içeren ve güvenlik kurallarına uygun yazılması gerekir."),
 ]
 
 def get_db():
@@ -88,7 +104,6 @@ def tokenize(text: str):
     return re.findall(r"[a-zA-ZçğıöşüÇĞİÖŞÜ0-9_]{2,}", text.lower())
 
 def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
-    # Her yeni kullanıcı veya oturumda gömülü bilgileri veritabanına otomatik yükle (ekstra komut gerekmez)
     with get_db() as conn:
         count = conn.execute("SELECT COUNT(*) as c FROM kb WHERE user_id = ?", (user_id,)).fetchone()["c"]
         if count == 0:
@@ -97,7 +112,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
 
     parts = []
     
-    # 1. Matematik Hesaplama Motoru
+    # Matematik motoru
     cleaned_math = prompt.strip().replace("kaçtır", "").replace("nedir", "").strip()
     if re.fullmatch(r"[0-9\s\+\-\*\/\(\)\.%]+", cleaned_math) and any(op in cleaned_math for op in "+-*/%"):
         try:
@@ -107,7 +122,7 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         except Exception:
             pass
 
-    # 2. Dosya / Görsel Analiz Motoru
+    # Dosya / Görsel analizi
     extra_doc = ""
     if file_obj is not None:
         name = file_obj.name
@@ -115,15 +130,15 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
         data = file_obj.getvalue()
         if ext in {".txt", ".md", ".py", ".json"}:
             extra_doc = data.decode("utf-8", errors="replace")[:8000]
-            parts.append(f"📄 **Metin Dosyası Analizi (`{name}`):** İçerik başarıyla okundu ve bağlama eklendi.")
+            parts.append(f"📄 **Metin Dosyası Analizi (`{name}`):** İçerik başarıyla okundu.")
         elif ext in {".png", ".jpg", ".jpeg", ".webp"}:
             img = Image.open(io.BytesIO(data)).convert("RGB")
             w, h = img.size
-            parts.append(f"🖼️ **Görsel Analizi (`{name}`):** Çözünürlük {w}x{h} piksel olarak optimize edildi.")
+            parts.append(f"🖼️ **Görsel Analizi (`{name}`):** Çözünürlük {w}x{h} piksel.")
         else:
-            parts.append(f"📎 **Medya:** `{name}` başarıyla işlendi.")
+            parts.append(f"📎 **Medya:** `{name}` işleme alındı.")
 
-    # 3. Gömülü ve Yerel Hafıza Eşleştirme (TF-IDF benzeri akıllı arama)
+    # Yerel bilgi eşleştirme
     q_tokens = tokenize(prompt)
     with get_db() as conn:
         rows = conn.execute("SELECT topic, content FROM kb WHERE user_id = ?", (user_id,)).fetchall()
@@ -143,20 +158,18 @@ def esila_brain(user_id: int, prompt: str, file_obj=None) -> str:
             best = (score, topic, content)
 
     if best:
-        parts.append(f"💡 **Esila Yanıtı ({best[1]}):**\n{best[2]}")
+        parts.append(f"💡 **{BOT_NAME} ({best[1]}):**\n{best[2]}")
     elif not parts:
-        # Genel akıllı varsayılan yanıt
         parts.append(
             f"Merhaba! Ben **{BOT_NAME}** ({APP_NAME}). Sorunuzu titizlikle analiz ettim:\n\n"
-            f"🔍 *\"{prompt}\"* konusunu kendi yerel bilgi tabanım ve güvenlik kurallarımla harmanladım. "
-            f"Kodun içine gömülü zeka motorum sayesinde her sorunuza hızlıca yanıt veriyorum. "
-            f"Dilerseniz ek dosya, fotoğraf yükleyebilir veya detaylı bir konu sorabilirsiniz!"
+            f"🔍 *\"{prompt}\"* konusunu yerel bilgi tabanım ve güvenlik duvarımla harmanladım. "
+            f"Her sorunuza harici bir API'ye ihtiyaç duymadan yanıt veriyorum!"
         )
 
     return "\n\n".join(parts)
 
 
-# --- GİRİŞ / KAYIT EKRANI ---
+# --- OTURUM & GİRİŞ / KAYIT YÖNETİMİ ---
 if "user_id" not in st.session_state:
     st.session_state.user_id = None
     st.session_state.email = ""
@@ -164,7 +177,8 @@ if "user_id" not in st.session_state:
 
 if st.session_state.user_id is None:
     st.title(f"🧠 {APP_NAME}")
-    st.caption(f"2000 IQ Yerel Asistanın **{BOT_NAME}** ile sohbete başlamak için giriş yap.")
+    st.caption(f"Kayıt olan kullanıcıları hatırlayan akıllı asistan **{BOT_NAME}** için giriş yap veya hesap oluştur.")
+    
     tab1, tab2 = st.tabs(["Giriş Yap", "Kayıt Ol"])
     with tab1:
         e1 = st.text_input("E-posta", key="login_e")
@@ -184,7 +198,7 @@ if st.session_state.user_id is None:
         if st.button("Kayıt Ol", use_container_width=True):
             em = e2.strip().lower()
             if "@" not in em or len(p2) < 6:
-                st.error("Geçerli e-posta ve en az 6 haneli şifre gir.")
+                st.error("Geçerli bir e-posta ve en az 6 haneli şifre gir.")
             else:
                 try:
                     with get_db() as conn:
@@ -193,20 +207,24 @@ if st.session_state.user_id is None:
                         conn.execute("INSERT INTO chats (user_id, title, updated_at) VALUES (?, ?, ?)", (uid, "Yeni Sohbet", time.time()))
                     st.success("Kayıt başarılı! Şimdi Giriş Yap sekmesinden giriş yapabilirsin.")
                 except sqlite3.IntegrityError:
-                    st.error("Bu e-posta zaten kayıtlı.")
+                    st.error("Bu e-posta adresi zaten kayıtlı.")
     st.stop()
 
 
-# --- SOL MENÜ (GEÇMİŞ SOHBETLER) ---
+# --- SOL MENÜ (GEÇMİŞ SOHBETLER & KULLANICI) ---
 uid = st.session_state.user_id
 with st.sidebar:
-    st.subheader(f"{APP_NAME} • {BOT_NAME}")
-    st.caption(st.session_state.email)
+    st.subheader(f"{APP_NAME}")
+    st.caption(f"👤 {st.session_state.email}")
+    
     if st.button("+ Yeni Sohbet", use_container_width=True):
         with get_db() as conn:
             cur = conn.execute("INSERT INTO chats (user_id, title, updated_at) VALUES (?, ?, ?)", (uid, "Yeni Sohbet", time.time()))
             st.session_state.chat_id = cur.lastrowid
         st.rerun()
+
+    st.markdown("---")
+    st.markdown("### 💬 Geçmiş Sohbetler")
 
     with get_db() as conn:
         chats = conn.execute("SELECT * FROM chats WHERE user_id = ? ORDER BY updated_at DESC", (uid,)).fetchall()
@@ -219,26 +237,26 @@ with st.sidebar:
         st.session_state.chat_id = chats[0]["id"]
 
     for c in chats:
-        label = f"💬 {c['title']}"
+        label = f"{c['title']}"
         if st.button(label, key=f"c_{c['id']}", use_container_width=True):
             st.session_state.chat_id = c["id"]
             st.rerun()
 
-    st.divider()
+    st.markdown("---")
     if st.button("Çıkış Yap", use_container_width=True):
         st.session_state.user_id = None
         st.session_state.chat_id = None
         st.rerun()
 
 
-# --- ANA SOHBET EKRANI & MESAJ DÜZENLEME ---
+# --- ANA SOHBET PENCERESİ & MESAJ DÜZENLEME ---
 cid = st.session_state.chat_id
 with get_db() as conn:
     msgs = conn.execute("SELECT * FROM messages WHERE chat_id = ? ORDER BY id ASC", (cid,)).fetchall()
 
 if not msgs:
     with st.chat_message("assistant"):
-        st.write(f"Merhaba! Ben **{BOT_NAME}**. Tüm zeka kapasitem ve güvenlik duvarım kodun içine gömülü olarak aktif. Sorularınızı bekliyorum!")
+        st.write(f"Merhaba! Ben **{BOT_NAME}**. Tüm zeka kapasitem, güvenlik duvarım ve yerel hafızam aktif. Sana nasıl yardımcı olabilirim?")
 
 for m in msgs:
     with st.chat_message(m["role"]):
@@ -248,8 +266,8 @@ for m in msgs:
         if m["role"] == "user":
             tag = " (düzenlendi)" if m["edited"] else ""
             with st.expander(f"Mesajı düzenle{tag}"):
-                new_txt = st.text_area("Metin", value=m["content"], key=f"ed_{m['id']}")
-                if st.button("Kaydet", key=f"sv_{m['id']}"):
+                new_txt = st.text_area("Metni Güncelle", value=m["content"], key=f"ed_{m['id']}")
+                if st.button("Değişikliği Kaydet", key=f"sv_{m['id']}"):
                     try:
                         clean = firewall_check(new_txt)
                         with get_db() as conn:
@@ -267,7 +285,7 @@ if prompt:
         reply = esila_brain(uid, clean_prompt, uploaded)
         att_name = uploaded.name if uploaded else None
         now = time.time()
-        short_title = (clean_prompt[:30] + "...") if len(clean_prompt) > 30 else clean_prompt
+        short_title = (clean_prompt[:25] + "...") if len(clean_prompt) > 25 else clean_prompt
         with get_db() as conn:
             conn.execute("INSERT INTO messages (chat_id, role, content, attachment) VALUES (?, 'user', ?, ?)", (cid, clean_prompt, att_name))
             conn.execute("INSERT INTO messages (chat_id, role, content) VALUES (?, 'assistant', ?)", (cid, reply))
