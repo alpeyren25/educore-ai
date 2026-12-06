@@ -761,7 +761,6 @@ def process_uploaded_file(uploaded_file):
             raise ValueError(
                 "PDF için pypdf kurulmalı: pip install pypdf"
             ) from error
-
     # Basic file signature checks
 
     signatures = {
