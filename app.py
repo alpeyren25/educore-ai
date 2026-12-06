@@ -161,6 +161,12 @@ def init_db():
             FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
         );
 
+        CREATE TABLE IF NOT EXISTS user_preferences (
+            user_id INTEGER PRIMARY KEY,
+            welcome_info_seen INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+        );
+
         CREATE INDEX IF NOT EXISTS idx_login_events_user_time
         ON login_events(user_id, logged_in_at);
 
@@ -176,6 +182,67 @@ def init_db():
 
 
 init_db()
+
+
+# ============================================================
+# USER PREFERENCES / INFORMATION NOTICE
+# ============================================================
+
+def has_seen_welcome_info(user_id: int) -> bool:
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT welcome_info_seen FROM user_preferences WHERE user_id = ?",
+            (user_id,)
+        ).fetchone()
+    return bool(row and row["welcome_info_seen"])
+
+
+def mark_welcome_info_seen(user_id: int) -> None:
+    with get_db() as conn:
+        conn.execute(
+            """INSERT INTO user_preferences (user_id, welcome_info_seen)
+               VALUES (?, 1)
+               ON CONFLICT(user_id) DO UPDATE SET welcome_info_seen = 1""",
+            (user_id,)
+        )
+
+
+def render_information_content():
+    st.markdown("### EduCore-AI hakkında")
+    st.write(
+        "EduCore-AI, Esila adlı yapay zekâ destekli eğitim asistanını sunar. "
+        "Esila; ders çalışma, konu açıklama, kod inceleme ve genel öğrenme "
+        "süreçlerinde yardımcı olmak için tasarlanmıştır."
+    )
+    st.markdown("**Bilmen gerekenler**")
+    st.markdown(
+        "- Yanıt oluşturmak için uygulama sahibi tarafından yapılandırılan yapay zekâ hizmeti kullanılabilir.\n"
+        "- Bazı özellikler internet bağlantısı gerektirebilir.\n"
+        "- Yapay zekâ yanıtları hatalı veya eksik olabilir; önemli bilgileri ders kaynaklarınla ve güvenilir kaynaklarla doğrula.\n"
+        "- Sohbetlerin ve hesap bilgilerinin işlenmesi, uygulamanın kullandığı veritabanı ve barındırma ayarlarına bağlıdır."
+    )
+    st.caption(
+        "Bu açıklama genel bilgilendirmedir; uygulamanın gizlilik politikasının "
+        "yerine geçmez."
+    )
+
+
+@st.dialog("EduCore-AI'ye Hoş Geldin")
+def welcome_information_dialog(user_id: int):
+    st.write("Esila'yı kullanmaya başlamadan önce kısa bilgilendirmeyi okuyabilirsin.")
+    render_information_content()
+    if st.button("Anladım, devam et", type="primary", use_container_width=True):
+        mark_welcome_info_seen(user_id)
+        st.rerun()
+
+
+def information_settings_page():
+    st.markdown("<div class='hero'><h1>⚙️ Uygulama Ayarları</h1><p class='muted'>Bilgilendirme ve gizlilik</p></div>", unsafe_allow_html=True)
+    if st.button("← Sohbete dön"):
+        st.session_state.page = "chat"
+        st.rerun()
+    with st.container(border=True):
+        render_information_content()
 
 
 # ============================================================
@@ -1152,6 +1219,10 @@ def render_sidebar(user_id):
             st.session_state.email
         )
 
+        if st.button("⚙️ Uygulama Ayarları", use_container_width=True):
+            st.session_state.page = "settings"
+            st.rerun()
+
         configured_admin_email, _ = admin_configuration()
         if configured_admin_email and hmac.compare_digest(
             st.session_state.email.strip().lower(),
@@ -1161,16 +1232,6 @@ def render_sidebar(user_id):
                 st.session_state.page = "admin"
                 st.rerun()
 
-        st.divider()
-
-        st.markdown("### 🌐 Yapay Zekâ Durumu")
-
-        if ai_provider_status():
-            st.success("OpenAI API yapılandırıldı")
-        else:
-            st.error("OpenAI API anahtarı eksik")
-            st.caption("Streamlit Secrets bölümüne OPENAI_API_KEY ekle.")
-        st.caption(f"Model: {OPENAI_MODEL}")
         st.divider()
 
         st.markdown("### 💬 Sohbetler")
@@ -1506,17 +1567,11 @@ def chat_page(user_id):
 
             st.error(str(error))
 
-        except ConnectionError as error:
+        except ConnectionError:
+            st.error("Esila şu anda hizmete bağlanamıyor. Lütfen daha sonra tekrar dene.")
 
-            st.error(
-                f"Bağlantı hatası: {error}"
-            )
-
-        except Exception as error:
-
-            st.error(
-                f"Bir hata oluştu: {error}"
-            )
+        except Exception:
+            st.error("Esila şu anda yanıt veremiyor. Lütfen daha sonra tekrar dene.")
 
     # --------------------------------------------------------
     # FOOTER
@@ -1528,10 +1583,7 @@ def chat_page(user_id):
         f"{APP_NAME} {VERSION} • {BOT_NAME}"
     )
 
-    st.caption(
-        "Esila'nın cevapları OpenAI API üzerinden oluşturulur. "
-        "Önemli bilgileri ayrıca doğrula."
-    )
+    st.caption("Önemli bilgileri güvenilir kaynaklardan doğrulamayı unutma.")
 
 
 # ============================================================
@@ -1569,10 +1621,17 @@ def main():
 
     st.session_state.email = account["email"]
 
+    # Show the welcome notice once per account; it remains available in Settings.
+    if not has_seen_welcome_info(user_id):
+        welcome_information_dialog(user_id)
+        return
+
     render_sidebar(user_id)
 
     if st.session_state.page == "admin":
         render_admin_center(user_id)
+    elif st.session_state.page == "settings":
+        information_settings_page()
     else:
         st.session_state.page = "chat"
         chat_page(user_id)
