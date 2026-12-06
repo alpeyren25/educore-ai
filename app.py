@@ -53,7 +53,7 @@ st.set_page_config(
     page_title=f"{APP_NAME} | {BOT_NAME}",
     page_icon="🧠",
     layout="wide",
-    initial_sidebar_state="expanded"
+    initial_sidebar_state="auto"
 )
 
 
@@ -76,6 +76,93 @@ header[data-testid="stHeader"]{background:rgba(8,13,25,.72)}
 .stChatMessage{background:rgba(15,23,42,.56);border:1px solid rgba(148,163,184,.14);border-radius:18px;padding:14px 16px}
 [data-testid="stMetric"]{background:rgba(30,41,59,.55);padding:16px;border-radius:16px;border:1px solid rgba(148,163,184,.13)}
 hr{border-color:rgba(148,163,184,.16)}
+
+/* Tablet and phone layout improvements */
+@media (max-width: 900px) {
+    .block-container {
+        max-width: 100% !important;
+        padding-left: 1.25rem !important;
+        padding-right: 1.25rem !important;
+        padding-top: 1.25rem !important;
+    }
+    .hero {
+        padding: 22px 20px !important;
+        border-radius: 18px !important;
+    }
+    [data-testid="stSidebar"] {
+        min-width: min(82vw, 320px) !important;
+        max-width: min(82vw, 320px) !important;
+    }
+    [data-testid="stMetric"] {
+        padding: 12px !important;
+    }
+}
+
+@media (max-width: 640px) {
+    .block-container {
+        padding-left: 0.85rem !important;
+        padding-right: 0.85rem !important;
+        padding-top: 0.8rem !important;
+        padding-bottom: 5.5rem !important;
+    }
+    .hero {
+        padding: 18px 16px !important;
+        margin-bottom: 16px !important;
+        border-radius: 16px !important;
+    }
+    .hero h1 {
+        font-size: clamp(1.55rem, 7vw, 2rem) !important;
+        line-height: 1.18 !important;
+        overflow-wrap: anywhere;
+    }
+    .hero h2, .hero h3 {
+        font-size: 1.05rem !important;
+        line-height: 1.35 !important;
+    }
+    .stMarkdown, .stText, .stCaption, p, li {
+        overflow-wrap: anywhere;
+    }
+    /* Stack dashboard columns vertically on narrow screens. */
+    [data-testid="stHorizontalBlock"] {
+        flex-wrap: wrap !important;
+        gap: 0.65rem !important;
+    }
+    [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+        min-width: 100% !important;
+        flex: 1 1 100% !important;
+    }
+    .stButton button, .stFormSubmitButton button {
+        width: 100% !important;
+        min-height: 46px !important;
+        white-space: normal !important;
+    }
+    .stTextInput input, .stTextArea textarea,
+    [data-baseweb="select"] > div {
+        min-height: 46px !important;
+        font-size: 16px !important;
+    }
+    [data-testid="stChatInput"] textarea {
+        font-size: 16px !important;
+    }
+    [data-testid="stTabs"] [data-baseweb="tab-list"] {
+        gap: 0.25rem !important;
+        flex-wrap: wrap !important;
+    }
+    [data-testid="stTabs"] button[role="tab"] {
+        min-height: 42px !important;
+        padding-left: 0.65rem !important;
+        padding-right: 0.65rem !important;
+        white-space: normal !important;
+    }
+    [data-testid="stDataFrame"], [data-testid="stTable"] {
+        max-width: 100% !important;
+        overflow-x: auto !important;
+    }
+    .stChatMessage {
+        padding: 11px 12px !important;
+        border-radius: 14px !important;
+    }
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -666,102 +753,4 @@ def ai_provider_status():
 
 # ============================================================
 # FILE PROCESSING
-# ============================================================
-
-def process_uploaded_file(uploaded_file):
-
-    if uploaded_file is None:
-        return "", None
-
-    raw = uploaded_file.getvalue()
-
-    if len(raw) > MAX_FILE_SIZE:
-        raise ValueError("Dosya en fazla 8 MB olabilir.")
-
-    name = Path(uploaded_file.name).name
-
-    extension = Path(name).suffix.lower()
-
-    allowed = {
-        ".txt",
-        ".md",
-        ".py",
-        ".json",
-        ".pdf",
-        ".png",
-        ".jpg",
-        ".jpeg",
-        ".webp"
-    }
-
-    if extension not in allowed:
-        raise ValueError("Desteklenmeyen dosya türü.")
-
-    if extension in {".txt", ".md", ".py", ".json"}:
-
-        try:
-            text = raw.decode("utf-8")
-        except UnicodeDecodeError as error:
-            raise ValueError(
-                "Metin dosyası UTF-8 biçiminde olmalı."
-            ) from error
-
-        return text[:MAX_FILE_TEXT], None
-
-    if extension == ".pdf":
-
-        try:
-
-            from pypdf import PdfReader
-            import io
-
-            reader = PdfReader(io.BytesIO(raw))
-
-            if reader.is_encrypted:
-                raise ValueError("Şifreli PDF desteklenmiyor.")
-
-            pages = []
-
-            for page in reader.pages[:30]:
-                pages.append(page.extract_text() or "")
-
-            text = "\n".join(pages)
-
-            if not text.strip():
-                raise ValueError(
-                    "PDF içerisinde okunabilir metin bulunamadı."
-                )
-
-            return text[:MAX_FILE_TEXT], None
-
-        except ImportError as error:
-
-            raise ValueError(
-                "PDF için pypdf kurulmalı: pip install pypdf"
-            ) from error
-
-    # Basic file signature checks
-
-    signatures = {
-        ".png": raw.startswith(b"\x89PNG\r\n\x1a\n"),
-        ".jpg": raw.startswith(b"\xff\xd8\xff"),
-        ".jpeg": raw.startswith(b"\xff\xd8\xff"),
-        ".webp": (
-            len(raw) >= 12
-            and raw[:4] == b"RIFF"
-            and raw[8:12] == b"WEBP"
-        )
-    }
-
-    if not signatures.get(extension, False):
-        raise ValueError("Görsel dosyasının biçimi doğrulanamadı.")
-
-    image_data = base64.b64encode(raw).decode("ascii")
-
-    return "", image_data
-
-
-# ============================================================
-# ESILA AI ENGINE | OPENAI RESPONSES API
-# ============================================================
-ESILA_SYSTEM_PROMPT = "Sen EduCore-AI platformunun yapay zekâ asistanı Esila'sın. EduCore-AI uygulamasının geliştiricisi Alperen'dir. Geliştiricisi sorulursa Alperen olduğunu belirt. OpenAI'yi uygulamanın geliştiricisi olarak tanıtma. OpenAI yalnızca kullanılan yapay zekâ hizmetinin sağlayıcısıdır. Türkçe, anlaşılır ve öğretici cevaplar ver. Bilmediğin bilgileri uydurma. Güvenli olmayan işlemlere yardımcı olma."
+# =========================================================
