@@ -17,18 +17,37 @@ import streamlit as st
 # ============================================================
 # EDUCORE-AI | ESILA
 # VERSION 3.1.0
-# OPENAI API EDITION
+# MULTI-PROVIDER EDITION (Gemini / OpenAI)
 # ============================================================
 
 APP_NAME = "EduCore-AI"
 BOT_NAME = "Esila"
-VERSION = "3.1.0"
+VERSION = "3.2.0"
 
 DB_PATH = Path("educore_ai.db")
 
 # Geçerli bir model adı kullan. İstersen OPENAI_MODEL ortam değişkeniyle değiştir.
-DEFAULT_MODEL = "gpt-4o-mini"
-OPENAI_MODEL = os.getenv("OPENAI_MODEL", DEFAULT_MODEL)
+# AI sağlayıcısı: "gemini" (ücretsiz katman var) veya "openai".
+# Streamlit Secrets ya da ortam değişkeni olarak AI_PROVIDER ayarlanabilir.
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+DEFAULT_MODELS = {
+    "gemini": "gemini-2.5-flash",   # AI Studio'daki güncel model adına göre değiştir
+    "openai": "gpt-4o-mini",
+}
+
+
+def get_setting(name: str, default: str = "") -> str:
+    try:
+        value = st.secrets.get(name, "")
+    except Exception:
+        value = ""
+    return str(value or os.getenv(name, "") or default)
+
+
+AI_PROVIDER = get_setting("AI_PROVIDER", "gemini").lower()
+if AI_PROVIDER not in DEFAULT_MODELS:
+    AI_PROVIDER = "gemini"
+OPENAI_MODEL = get_setting("AI_MODEL") or get_setting("OPENAI_MODEL") or DEFAULT_MODELS[AI_PROVIDER]
 
 MAX_PROMPT = 4000
 MAX_FILE_SIZE = 8 * 1024 * 1024
@@ -314,7 +333,7 @@ def render_information_content():
     st.markdown("**Geliştirici ve hizmet bilgisi**")
     st.markdown(
         "- **Uygulamanın geliştiricisi: Alperen.**\n"
-        "- Esila'nın yanıt üretme altyapısında OpenAI tarafından sunulan bir yapay zekâ hizmeti kullanılabilir. Bu, EduCore-AI'nin OpenAI tarafından geliştirildiği anlamına gelmez.\n"
+        "- Esila'nın yanıt üretme altyapısında Google Gemini veya OpenAI gibi üçüncü taraf bir yapay zekâ hizmeti kullanılabilir. Bu, EduCore-AI'nin bu şirketler tarafından geliştirildiği anlamına gelmez.\n"
         "- Bazı özellikler internet bağlantısı gerektirebilir.\n"
         "- Yapay zekâ yanıtları hatalı veya eksik olabilir; önemli bilgileri ders kaynaklarınla ve güvenilir kaynaklarla doğrula.\n"
         "- Sohbetlerin ve hesap bilgilerinin işlenmesi, uygulamanın kullandığı veritabanı ve barındırma ayarlarına bağlıdır."
@@ -828,11 +847,14 @@ def openai_client():
         from openai import OpenAI
     except ImportError as exc:
         raise RuntimeError("openai paketi kurulu değil. requirements.txt dosyasını kontrol et.") from exc
-    try:
-        api_key = st.secrets.get("OPENAI_API_KEY", "")
-    except Exception:
-        api_key = ""
-    api_key = api_key or os.getenv("OPENAI_API_KEY", "")
+
+    if AI_PROVIDER == "gemini":
+        api_key = get_setting("GEMINI_API_KEY")
+        if not api_key:
+            raise RuntimeError("GEMINI_API_KEY bulunamadı. Streamlit Secrets bölümüne eklemelisin.")
+        return OpenAI(api_key=api_key, base_url=GEMINI_BASE_URL)
+
+    api_key = get_setting("OPENAI_API_KEY")
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY bulunamadı. Streamlit Secrets bölümüne eklemelisin.")
     return OpenAI(api_key=api_key)
@@ -986,9 +1008,9 @@ def friendly_error(exc: Exception) -> str:
     name = type(exc).__name__
     text = str(exc).lower()
     if "model" in text and ("not found" in text or "does not exist" in text):
-        return f"⚠️ Model bulunamadı: `{OPENAI_MODEL}`. `OPENAI_MODEL` değerini geçerli bir modelle değiştir."
+        return f"⚠️ Model bulunamadı: `{OPENAI_MODEL}`. `AI_MODEL` değerini geçerli bir modelle değiştir."
     if "api key" in text or "authentication" in text or name == "AuthenticationError":
-        return "⚠️ API anahtarı geçersiz. Streamlit Secrets içindeki OPENAI_API_KEY değerini kontrol et."
+        return "⚠️ API anahtarı geçersiz. Streamlit Secrets içindeki API anahtarını kontrol et."
     if name == "RateLimitError" or "quota" in text:
         return "⚠️ API kotası veya istek sınırı doldu. Biraz bekleyip tekrar dene."
     if "timeout" in text or "connection" in text:
@@ -1200,7 +1222,7 @@ def chat_page(user_id: int):
     hero(f"💬 {BOT_NAME}", "Sorunu yaz, dosya ekle, birlikte öğrenelim.")
 
     if not ai_provider_status():
-        st.warning("OPENAI_API_KEY bulunamadı. Streamlit Secrets bölümüne ekle.")
+        st.warning("API anahtarı bulunamadı. Streamlit Secrets bölümüne GEMINI_API_KEY (veya OPENAI_API_KEY) ekle.")
 
     chat = get_chat(user_id, chat_id)
     messages_db = get_messages(chat_id)
